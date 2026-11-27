@@ -1,0 +1,43 @@
+Rulebook clause                            | Status                                     | Where
+------------------------------------------------------------------------------------------------------------------------------------
+"he cannot win ... can try to keep any     | ? faithful (spoiler semantics; but see     | whole module
+other player from winning"                 | ?4.11 on the interim score)                | 
+"forfeits one turn, then ... resurrected"  | ? faithful - ?? charged at the rise via    | multi-zombies.ts:257
+                                           | forfeitTurnsOwed = +1                      | 
+"the body of the last creature to die ...  | ?? simplified: ALL of the seat's corpses   | multi-zombies.ts:58-61
+along with any other bodies in the area"   | rise together at the wipe area (no         | 
+                                           | per-corpse locations exist)                | 
+"enters an area containing dead            | ? NOT IMPLEMENTED - corpses are not        | multi-zombies.ts:62-64
+creatures, these ... join the party"       | modelled on tiles; a rival's dead stay in  | 
+(absorption)                               | that rival's array                         | 
+"enters an area containing the Sorcerer,   | ? NOT IMPLEMENTED (same missing            | multi-zombies.ts:62-64
+he and any companions join the party"      | corpse/NPC-location model)                 | 
+"moved by the player during his turn"      | ? faithful                                 | turn flow unchanged
+"living strangers are indifferent to       | ? faithful - encounters dissolve, working  | multi-zombies.ts:191-211
+zombies"                                   | set parks back untested                    | 
+"cannot carry or use treasure"             | ? faithful - pre-gate + post-strip +       | multi-zombies.ts:99-102, 213-232, 313-337
+                                           | game-sweep strip (three layers)            | 
+"will not attack strangers"                | ? faithful (test AND attack barred)        | multi-zombies.ts:104-105
+"not affected by Medusa, vipers, or        | ? faithful - ?? via run-then-undo repair   | multi-zombies.ts:149-189
+ghouls"                                    | (see ?4.5)                                 | 
+"will fall down traps unless accompanied   | ? faithful - a zombie party by             | multi-zombies.ts:25
+by a living dwarf"                         | construction has no living Dwarf, so       | 
+                                           | Traps always apply                         | 
+"will not cross water"                     | ? faithful - Deep Pool tiles unenterable;  | multi-zombies.ts:106-121
+                                           | from a Pool doorway only the retrace is    | 
+                                           | walkable                                   | 
+"Sorcerer with them: ALL secret doors;     | ? faithful - overrides the per-seat        | multi-zombies.ts:122-127, multi.ts:476-480
+otherwise NONE"                            | knownDoors gate in both directions         | 
+"can form a union with other zombies"      | ? faithful - mixed living/zombie           | multi.ts:409-419
+                                           | proposals never open                       | 
+"attack or be attacked by living           | ? faithful - PvP fully open (attack        | multi-fight.ts, MultiplayerPlay.tsx:268
+creatures in the normal way"               | affordance kept in UI)                     | 
+"no magical power ... only normal          | ?? partially faithful - background         | multi-fight.ts:111-116, 439-450
+physical strength"                         | casters are zeroed; an engaged front-line  | 
+                                           | caster still adds its MP (see ?4.7)        | 
+"a zombie which is 'killed' is reanimated  | ? NOT IMPLEMENTED - ?? a zombie party      | multi-zombies.ts:65-66
+after one full turn ... provided the main  | killed in PvP is terminal for good (needs  | 
+party is still in the area"                | the missing corpse model)                  | 
+"If the Sorcerer is killed all zombies     | ? faithful - fires off ANY seat's kill,    | multi-zombies.ts:273-301
+are annihilated and no more may be         | union or not                               | 
+created"                                   |                                            | 

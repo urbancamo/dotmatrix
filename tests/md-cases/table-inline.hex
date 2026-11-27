@@ -1,0 +1,10 @@
+# Inline spans inside cells stay plain text (no leaked ESC codes);
+# only header text is bold; blank line separates the table from the
+# preceding paragraph.
+62 65 66 6F 72 65 20 74 65 78 74 0A 0A 1B 6B 02
+1B 45 4E 61 6D 65 1B 46 20 7C 20 1B 45 4E 6F 74
+65 73 1B 46 0A 1B 45 2D 2D 2D 2D 2D 2D 2D 2D 2D
+2D 2D 2D 2D 2D 2D 2D 1B 46 0A 61 20 20 20 20 7C
+20 63 6F 64 65 20 68 65 72 65 0A 62 20 20 20 20
+7C 20 70 6C 61 69 6E 0A 1B 6B 00 
+

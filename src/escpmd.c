@@ -850,12 +850,6 @@ static void flush_table(state_t *s)
                 table_cell_t *cell = (col < r->num_cells) ? &r->cells[col] : NULL;
                 int is_header = (cell && cell->is_header);
 
-                /* Apply bold for header cells. */
-                if (is_header && line == 0 && s->bold_depth == 0) {
-                    escp_bold(s->staging, 1);
-                    drain_staging(s);
-                }
-
                 /* Get the text for this line (or empty string). */
                 const char *line_text = "";
                 int line_len = 0;
@@ -864,9 +858,11 @@ static void flush_table(state_t *s)
                     line_len = (int)strlen(line_text);
                 }
 
-                /* Emit cell content. */
+                /* Emit cell content; header text is bold. */
                 if (line_len > 0) {
+                    if (is_header) { escp_bold(s->staging, 1); drain_staging(s); }
                     out_force_visible(s, (const unsigned char *)line_text, (size_t)line_len);
+                    if (is_header) { escp_bold(s->staging, 0); drain_staging(s); }
                 }
 
                 /* Pad to column width (except last column). */
@@ -875,12 +871,6 @@ static void flush_table(state_t *s)
                     int padding = col_widths[col] - line_len;
                     for (int i = 0; i < padding; i++)
                         out_force_visible(s, (const unsigned char *)" ", 1);
-                }
-
-                /* Remove bold for header cells. */
-                if (is_header && line == max_lines - 1 && s->bold_depth == 1) {
-                    escp_bold(s->staging, 0);
-                    drain_staging(s);
                 }
 
                 /* Emit separator " | " except after last column. */
@@ -896,6 +886,17 @@ static void flush_table(state_t *s)
             free_wrapped_cell(&wrapped[col]);
         }
         free(wrapped);
+
+        /* Bold rule line under the header row, the full table width. */
+        if (r->num_cells > 0 && r->cells[0].is_header) {
+            escp_bold(s->staging, 1);
+            drain_staging(s);
+            for (int i = 0; i < table_width; i++)
+                out_force_visible(s, (const unsigned char *)"-", 1);
+            escp_bold(s->staging, 0);
+            drain_staging(s);
+            raw_lf(s);
+        }
     }
 
     /* Restore original styles. */
@@ -1305,13 +1306,16 @@ static int cb_enter_block(MD_BLOCKTYPE type, void *detail, void *userdata)
                 bullet_len = snprintf(bullet, sizeof bullet, "%d. ", s->lists[depth].counter);
                 if (bullet_len < 0) bullet_len = 0;
             } else {
-                bullet[0] = '*'; bullet[1] = ' '; bullet_len = 2;
+                /* " * " — one leading space so item text starts at the
+                 * same column as the 3-space hanging indent. */
+                bullet[0] = ' '; bullet[1] = '*'; bullet[2] = ' ';
+                bullet_len = 3;
             }
             out_force_visible(s, (const unsigned char *)bullet, (size_t)bullet_len);
 
-            /* Continuation indent: enough to line up with the bullet's
-             * content column. */
-            push_indent(s, depth * 2 + bullet_len);
+            /* Continuation indent: 3 spaces past the bullet column so
+             * wrapped lines form a hanging paragraph. */
+            push_indent(s, depth * 2 + 3);
             break;
         }
 
@@ -1361,6 +1365,9 @@ static int cb_enter_block(MD_BLOCKTYPE type, void *detail, void *userdata)
 
         case MD_BLOCK_P:
             flush_blanks(s);
+            /* A follow-on paragraph inside a list item starts on a fresh
+             * line: give it the item's hanging indent. */
+            if (s->column == 0 && s->indent_top > 0) write_indent(s);
             break;
 
         case MD_BLOCK_TABLE:
@@ -1489,6 +1496,10 @@ static int cb_leave_block(MD_BLOCKTYPE type, void *detail, void *userdata)
 static int cb_enter_span(MD_SPANTYPE type, void *detail, void *userdata)
 {
     state_t *s = userdata;
+    /* Table cells hold plain text only; suppress style toggles while
+     * buffering so their ESC codes don't leak out ahead of the table.
+     * Links still record their href so the URL text lands in the cell. */
+    if (s->table.in_table && type != MD_SPAN_A) return 0;
     switch (type) {
         case MD_SPAN_EM:     push_italic(s); break;
         case MD_SPAN_STRONG: push_bold(s); break;
@@ -1507,7 +1518,7 @@ static int cb_enter_span(MD_SPANTYPE type, void *detail, void *userdata)
             memcpy(s->link_href, d->href.text, L);
             s->link_href[L] = 0;
             s->link_href_len = L;
-            push_underline(s);
+            if (!s->table.in_table) push_underline(s);
             break;
         }
         case MD_SPAN_IMG:
@@ -1523,6 +1534,7 @@ static int cb_leave_span(MD_SPANTYPE type, void *detail, void *userdata)
 {
     state_t *s = userdata;
     (void)detail;
+    if (s->table.in_table && type != MD_SPAN_A) return 0;
     switch (type) {
         case MD_SPAN_EM:     pop_italic(s); break;
         case MD_SPAN_STRONG: pop_bold(s); break;
@@ -1533,7 +1545,7 @@ static int cb_leave_span(MD_SPANTYPE type, void *detail, void *userdata)
             pop_courier(s);
             break;
         case MD_SPAN_A:
-            pop_underline(s);
+            if (!s->table.in_table) pop_underline(s);
             if (s->link_urls && s->link_active && !s->link_is_autolink
                     && s->link_href_len > 0) {
                 emit_text(s, " (", 2);
@@ -1561,8 +1573,16 @@ static int cb_text(MD_TEXTTYPE type, const MD_CHAR *text, MD_SIZE size, void *us
             emit_text(s, "?", 1);
             break;
         case MD_TEXT_BR:
-        case MD_TEXT_SOFTBR:
             end_line(s);
+            /* Keep an explicitly broken line aligned with its hanging
+             * indent (list item / quote). */
+            if (s->column == 0) write_indent(s);
+            break;
+        case MD_TEXT_SOFTBR:
+            /* Soft breaks (source line wraps) reflow as word separators
+             * so paragraphs and list items re-wrap to the page width
+             * with their hanging indent. */
+            route_text(s, " ", 1);
             break;
         case MD_TEXT_ENTITY: {
             int cp = decode_entity(text, size);
@@ -1571,7 +1591,10 @@ static int cb_text(MD_TEXTTYPE type, const MD_CHAR *text, MD_SIZE size, void *us
             break;
         }
         case MD_TEXT_CODE:
-            emit_code_text(s, text, size);
+            /* Inside a table, code-span text belongs to the cell buffer,
+             * not the output stream. */
+            if (s->table.in_table) route_text(s, text, size);
+            else                   emit_code_text(s, text, size);
             break;
         case MD_TEXT_HTML:
             break;
