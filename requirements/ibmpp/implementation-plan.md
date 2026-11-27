@@ -201,14 +201,17 @@ Each stage leaves `make test` green.
      `charset-latin1`, `margin-left-only`, `code-elite`, `default-wrap`,
      `table-elite`, `table-condensed17`, `wrap-heading`).
      `run-md.sh` takes `NL=0d0a` for its built-in checks.
-5. **Docs, build and hardware check.**
-   - `docs/ibm-commands.md` (command → option → LA75 Appendix D table),
-     `docs/ibmpp.1`, `docs/ibmppmd.1`, a README section.
-   - Makefile `all`/`test`/`install`/`uninstall`/`clean` targets.
-   - `tests/ibm-testpage.sh`: emits a one-page sample that exercises every
-     supported command, to verify by eye on the LA75 Plus. Record
-     anything the LA75 Plus ignores or renders differently in
-     `docs/ibm-commands.md`.
+5. **Docs, build and hardware check.** *(done, except the printer run)*
+   - `docs/ibm-commands.md`: each command → option → LA75 Appendix D
+     table, plus a "To confirm on the LA75 Plus" checklist.
+   - `docs/ibmpp.1`, `docs/ibmppmd.1`, and a README section.
+   - Makefile `all`/`test`/`install`/`uninstall`/`clean` cover all four
+     binaries and man pages.
+   - Also fixed `escpmd.1`: `--no-ff` skips only the form feed; the
+     final `ESC @` is skipped by `--no-init`.
+   - `tests/ibm-testpage.sh` prints a one-page sample of every command
+     (`COLOR=1` adds the colours). **Still to do:** run it on the
+     LA75 Plus and fill in the checklist in `docs/ibm-commands.md`.
 
 ## Open risks
 

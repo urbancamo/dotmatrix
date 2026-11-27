@@ -8,7 +8,8 @@ many label printers, RPI receipt printers, etc.).
 
 This repository also ships [`escpmd`](#escpmd--markdown-filter), a
 sibling filter that renders **Markdown** documents through the same
-code generator.
+code generator, and an [IBM Proprinter X24E](#ibm-proprinter-x24e--ibmpp-and-ibmppmd)
+pair, `ibmpp` and `ibmppmd`, for printers such as the DEC LA75 Plus.
 
 The tool follows the classic Unix "do one thing well" philosophy: it
 writes bytes to stdout (or to a file) and is intended to live in a
@@ -27,13 +28,13 @@ pipeline that turns plain text into a print-ready stream.
 ## Build and install
 
 The only third-party code is [md4c](https://github.com/mity/md4c),
-vendored under `src/vendor/md4c/` for `escpmd`.  Otherwise a C99
+vendored under `src/vendor/md4c/` for the Markdown filters.  Otherwise a C99
 compiler and `make` are enough.
 
 ```sh
-make                       # builds bin/escp and bin/escpmd
-make test                  # runs both byte-level test suites
-sudo make install          # installs both binaries + man pages
+make                       # builds bin/escp, escpmd, ibmpp and ibmppmd
+make test                  # runs the four byte-level test suites
+sudo make install          # installs the binaries + man pages
 ```
 
 `PREFIX`, `DESTDIR`, `CC`, `CFLAGS`, `LDFLAGS` can all be overridden
@@ -121,6 +122,40 @@ Markdown is parsed with [md4c](https://github.com/mity/md4c), vendored
 under `src/vendor/md4c/`.  The full Markdown→ESC/P translation table is
 in [docs/escpmd-mapping.md](docs/escpmd-mapping.md); run `man escpmd`
 for the option reference.
+
+## IBM Proprinter X24E — ibmpp and ibmppmd
+
+`ibmpp` and `ibmppmd` are the IBM Proprinter X24E counterparts of `escp`
+and `escpmd`, written for the 80-column **DEC LA75 Plus** on its parallel
+port. They take the same options wherever the meaning is the same.
+
+```sh
+# A plain-text file: --crlf turns Unix LF line endings into CR LF.
+ibmpp --init --print-mode lq,10 --crlf --ff < notes.txt > /dev/lp0
+
+# A Markdown document, word-wrapped to the 80-column carriage.
+ibmppmd README.md | lp -d la75
+```
+
+The X24E differs from ESC/P in ways that matter:
+
+- Lines must end in CR LF. `ibmppmd` always emits CR LF and turns the
+  printer's own auto line feed off; for plain text use `ibmpp --crlf`.
+- There is no italic, double-strike or font selection. `ibmppmd`
+  underlines italic text.
+- Pitches are 10, 12 and 17 cpi (no 15). `ibmppmd` steps wide tables
+  down through 12 and 17 cpi to fit 80 columns.
+- The default character set is CP437. `ibmppmd --charset CP850` also
+  switches the printer to code page 850.
+- Some bytes mean different things (`ESC P`, `ESC 5`, `ESC G`/`ESC H`,
+  `DC2`), so never mix `escp` and `ibmpp` output in one stream.
+
+[docs/ibm-commands.md](docs/ibm-commands.md) lists every command with
+its CLI option and the table in Appendix D of the
+[LA75 Plus manual](reference/la75plus/LA75-Plus-Manual.pdf) it comes
+from. `tests/ibm-testpage.sh` prints a page that exercises all of them,
+for checking a real printer. Run `man ibmpp` / `man ibmppmd` for the
+option reference.
 
 ## License
 

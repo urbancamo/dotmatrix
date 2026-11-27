@@ -49,8 +49,10 @@ emits an initialisation sequence (typically via
 .BR escp (1)).
 .TP
 .B \-F, \-\-no\-ff
-Skip the trailing form-feed and final
-.BR "ESC @" .
+Skip the trailing form-feed.  (The final
+.B "ESC @"
+is skipped by
+.BR \-\-no\-init .)
 .SS Body style
 These options control the document's body text (everything that is not
 a heading, code block, list bullet, etc.).

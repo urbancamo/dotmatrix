@@ -1,0 +1,204 @@
+.\" Manpage for ibmpp.
+.\" Contact solutions@agilemindswork.uk to fix typos.
+.TH IBMPP 1 "November 2026" "ibmpp 1.0.0" "User Commands"
+.SH NAME
+ibmpp \- emit IBM Proprinter X24E printer control sequences
+.SH SYNOPSIS
+.B ibmpp
+.RI [ OPTIONS .\|.\|.]
+.SH DESCRIPTION
+.B ibmpp
+writes \fBIBM Proprinter X24E\fR control sequences to standard output,
+or to a file given with
+.BR -o .
+Each option is processed left-to-right, so the order of the resulting
+byte stream matches the order of the options on the command line.
+.PP
+It is the sibling of
+.BR escp (1)
+for printers in IBM Proprinter X24E emulation, and was written for the
+80\(hycolumn
+.B DEC LA75 Plus
+on its parallel port.  Option names match
+.BR escp (1)
+wherever the meaning is the same.
+.PP
+The X24E needs CR LF at the end of each line, whereas Unix text ends
+lines with a bare LF.  Use
+.B \-\-crlf
+to copy a text file through with the line endings fixed.
+.PP
+Several X24E codes share bytes with different Epson meanings
+(\fBESC P\fR, \fBESC 5\fR, \fBESC G\fR/\fBESC H\fR, DC2), so never mix
+.B escp
+and
+.B ibmpp
+output in one stream.
+.SH OPTIONS
+.SS General
+.TP
+.B \-o, \-\-output \fIFILE\fR
+Write the output bytes to \fIFILE\fR instead of standard output.
+.TP
+.B \-i, \-\-init, \-\-reset
+Emit \fBESC @\fR (1B 40), which resets the printer to its X24E set\(hyup
+defaults.
+.TP
+.B \-\-crlf
+Copy standard input to the output, turning each bare LF into CR LF.
+An existing CR LF is left alone.  Intended for plain text: do not pass
+a stream that already contains escape sequences, as a parameter byte of
+0A would be changed.
+.TP
+.B \-h, \-\-help
+Print a usage summary and exit.
+.TP
+.B \-V, \-\-version
+Print the program version and exit.
+.SS Control characters
+.TP
+.B \-\-bell \-\-bs \-\-ht \-\-lf \-\-vt \-\-ff \-\-cr \-\-cancel
+Emit the corresponding control byte (BEL, BS, HT, LF, VT, FF, CR, CAN).
+.TP
+.B \-\-select  \-\-deselect
+Emit DC1 (11h) or DC3 (13h).
+.TP
+.B \-\-double\-width\-line  \-\-cancel\-double\-width\-line
+Emit SO (0Eh) or DC4 (14h) for one\(hyline double width.
+.SS Pitch and quality
+.TP
+.B \-\-pica, \-\-elite, \-\-condensed
+Select 10 cpi (DC2), 12 cpi (\fBESC :\fR) or 17.1 cpi (SI).  SI is
+ignored at 12 cpi; select pica first.
+.TP
+.B \-\-cpi \fI10|12|17\fR
+Same as \-\-pica, \-\-elite or \-\-condensed.  15 cpi does not exist on
+the X24E.
+.TP
+.B \-\-proportional \fIon|off\fR
+\fBESC P\fR 1 / 0.
+.TP
+.B \-\-quality \fIdraft|lq\fR
+NLQ off (\fBESC H\fR) or on (\fBESC G\fR).  Leaves the pitch alone.
+.TP
+.B \-\-print\-mode \fIdraft|lq\fR[\fI,CPI\fR]
+Set quality and pitch together with \fBESC I\fR.  CPI is 10 (default),
+12 or 17.
+.TP
+.B \-\-print\-mode proportional
+\fBESC I\fR 03: proportional letter quality.
+.SS Style attributes
+.TP
+.B \-\-bold \fIon|off\fR
+Emphasized printing (\fBESC E\fR / \fBESC F\fR).
+.TP
+.B \-\-underline \fIon|off\fR, \-\-overline \fIon|off\fR
+\fBESC \-\fR n and \fBESC _\fR n.
+.TP
+.B \-\-double\-width \fIon|off\fR
+Continuous double width (\fBESC W\fR n).
+.TP
+.B \-\-double\-height \fIon|off\fR
+Double or single character height via \fBESC [ @\fR, leaving line
+spacing and width unchanged.
+.TP
+.B \-\-script \fIsuper|sub|none\fR
+\fBESC S\fR 0, \fBESC S\fR 1 or \fBESC T\fR.
+.TP
+.B \-\-color \fINAME\fR, \-\-colour \fINAME\fR
+Select a ribbon colour with \fBESC r\fR: black, magenta, cyan, blue,
+yellow, red or green.  Needs a colour ribbon.
+.SS Vertical
+.TP
+.B \-\-line\-spacing \fI1/6|1/8|7/72\fR
+1/6" (\fBESC A\fR 12 \fBESC 2\fR), 1/8" (\fBESC 0\fR) or 7/72"
+(\fBESC 1\fR).
+.TP
+.B \-\-lpi \fIN\fR
+Lines per inch, 1..72.  8 sends \fBESC 0\fR; anything else sends
+\fBESC A\fR (72/N) \fBESC 2\fR.
+.TP
+.B \-\-line\-spacing\-72 \fIN\fR
+N/72" spacing: \fBESC A\fR N followed by \fBESC 2\fR, which activates
+it.
+.TP
+.B \-\-line\-spacing\-216 \fIN\fR, \-\-feed\-216 \fIN\fR
+N/216" spacing (\fBESC 3\fR) or a single N/216" feed (\fBESC J\fR).
+.TP
+.B \-\-top\-of\-form
+Make the current position the top of form (\fBESC 4\fR).
+.TP
+.B \-\-auto\-lf \fIon|off\fR
+Make the printer add a line feed after every CR (\fBESC 5\fR).  Leave
+off when sending CR LF.
+.TP
+.B \-\-page\-lines \fIN\fR, \-\-page\-inches \fIN\fR
+Form length in lines (1..127) or inches (1..22).
+.TP
+.B \-\-skip\-perf \fIN\fR, \-\-no\-skip\-perf
+Skip N lines over the perforation, or cancel the skip.
+.SS Horizontal
+.TP
+.B \-\-margins \fIL,R\fR
+Left and right margins in columns (\fBESC X\fR).  Both are set by one
+command, so both must be given.
+.TP
+.B \-\-h\-rel \fIN\fR
+Move right N/120" (\fBESC d\fR).
+.TP
+.B \-\-clear\-htabs  \-\-clear\-vtabs  \-\-default\-htabs
+\fBESC D\fR NUL, \fBESC B\fR NUL, \fBESC R\fR.
+.TP
+.B \-\-unidirectional \fIon|off\fR
+\fBESC U\fR n.
+.SS Character set
+.TP
+.B \-\-char\-set \fI1|2\fR
+Character set 1 (\fBESC 7\fR) or 2 (\fBESC 6\fR).
+.TP
+.B \-\-code\-page \fIN\fR
+Switch code page with \fBESC [ T\fR: 437, 850, 860, 863, 865, 857, 220,
+210 or 190 (852 and 866 need the font cartridge).
+.SS Inline data
+.TP
+.B \-\-text \fISTRING\fR
+Emit STRING as\(hyis (no line-ending translation).
+.TP
+.B \-\-raw \fIHEX\fR
+Emit raw bytes given as hex pairs, e.g. \fB1b40\fR or \fB"1B 40"\fR.
+.SH EXIT STATUS
+0 on success, 2 on any error (bad option, out-of-range value, write
+error).
+.SH EXAMPLES
+Print a text file at 12 cpi letter quality:
+.PP
+.RS
+.nf
+ibmpp --init --print-mode lq,12 --crlf --ff < notes.txt > /dev/lp0
+.fi
+.RE
+.PP
+A bold title, then the file:
+.PP
+.RS
+.nf
+{
+    ibmpp --init --bold on --text "REPORT" --bold off --cr --lf --lf
+    ibmpp --crlf < report.txt
+    ibmpp --ff
+} | lp -d la75
+.fi
+.RE
+.SH NOTES
+The LA75 Plus set\(hyup options
+.B X24 2 "Auto LF on CR"
+and
+.B X24 9 "Alternate Graphic Mode"
+change how CR and the line\(hyspacing units behave.  Leave both off (the
+factory default), or send \fB\-\-auto\-lf off\fR.
+.SH SEE ALSO
+.BR ibmppmd (1),
+.BR escp (1),
+.IR docs/ibm-commands.md .
+.SH AUTHOR
+Mark Wickens <solutions@agilemindswork.uk>

@@ -97,7 +97,7 @@ test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd
 txt:
 	@cd $(TESTDIR) && sh ./gen-txt.sh
 
-install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1
+install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1 $(DOCDIR)/ibmpp.1 $(DOCDIR)/ibmppmd.1
 	mkdir -p $(DESTDIR)$(BINPREFIX) $(DESTDIR)$(MANPREFIX)
 	cp $(BINDIR)/escp   $(DESTDIR)$(BINPREFIX)/escp
 	cp $(BINDIR)/escpmd $(DESTDIR)$(BINPREFIX)/escpmd
@@ -106,11 +106,15 @@ install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(DOC
 	chmod 755 $(DESTDIR)$(BINPREFIX)/escp $(DESTDIR)$(BINPREFIX)/escpmd $(DESTDIR)$(BINPREFIX)/ibmpp $(DESTDIR)$(BINPREFIX)/ibmppmd
 	cp $(DOCDIR)/escp.1   $(DESTDIR)$(MANPREFIX)/escp.1
 	cp $(DOCDIR)/escpmd.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
-	chmod 644 $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
+	cp $(DOCDIR)/ibmpp.1   $(DESTDIR)$(MANPREFIX)/ibmpp.1
+	cp $(DOCDIR)/ibmppmd.1 $(DESTDIR)$(MANPREFIX)/ibmppmd.1
+	chmod 644 $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1 \
+	      $(DESTDIR)$(MANPREFIX)/ibmpp.1 $(DESTDIR)$(MANPREFIX)/ibmppmd.1
 
 uninstall:
 	rm -f $(DESTDIR)$(BINPREFIX)/escp   $(DESTDIR)$(BINPREFIX)/escpmd
 	rm -f $(DESTDIR)$(BINPREFIX)/ibmpp $(DESTDIR)$(BINPREFIX)/ibmppmd
 	rm -f $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
+	rm -f $(DESTDIR)$(MANPREFIX)/ibmpp.1 $(DESTDIR)$(MANPREFIX)/ibmppmd.1
 
 .PHONY: all clean test txt install uninstall

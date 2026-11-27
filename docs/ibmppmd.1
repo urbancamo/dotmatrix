@@ -1,0 +1,139 @@
+.\" Manpage for ibmppmd.
+.\" Contact solutions@agilemindswork.uk to fix typos.
+.TH IBMPPMD 1 "November 2026" "ibmppmd 1.0.0" "User Commands"
+.SH NAME
+ibmppmd \- render Markdown to an IBM Proprinter X24E byte stream
+.SH SYNOPSIS
+.B ibmppmd
+.RI [ OPTIONS ]
+.RI [ FILE .\|.\|.]
+.SH DESCRIPTION
+.B ibmppmd
+reads a Markdown document and writes it as an IBM Proprinter X24E byte
+stream to standard output (or to the file given with
+.BR -o ).
+With no
+.I FILE
+arguments, the document is read from standard input.  Multiple files
+are separated by a form feed.
+.PP
+It shares its renderer with
+.BR escpmd (1)
+and takes the same options; only the printer commands differ.  It was
+written for the 80\(hycolumn
+.B DEC LA75 Plus
+on its parallel port:
+.PP
+.RS
+.nf
+ibmppmd README.md | lp -d la75
+ibmppmd --cpi 12 notes.md > /dev/lp0
+.fi
+.RE
+.SH DIFFERENCES FROM ESCPMD
+.TP
+.B Line endings
+Every line ends in CR LF.  The prologue also turns the printer's own
+auto line feed off (\fBESC 5\fR 0).
+.TP
+.B Word-wrap
+Text wraps at the carriage width by default: 80 columns at 10 cpi, 96
+at 12 cpi, 136 at 17 cpi.  \fB\-\-page\-width\fR or margins override it.
+.TP
+.B Italic
+The X24E has no italic, so \fB*emphasis*\fR, block quotes and image alt
+text are underlined instead.
+.TP
+.B Fonts
+There are no selectable fonts: \fB\-\-font\fR is rejected, and code and
+tables stay in the body font.
+.TP
+.B Pitch
+\fB\-\-cpi\fR accepts 10, 12 or 17 (condensed).  Tables too wide for the
+page step to 12 and then 17 cpi.
+.TP
+.B Code page
+The default \fB\-\-charset\fR is \fICP437\fR, the Proprinter's own set.
+When \fB\-\-charset\fR names a code page the printer supports
+(\fICP850\fR, \fICP860\fR, \fICP863\fR, \fICP865\fR, \fICP857\fR, or
+the same with an \fIIBM\fR prefix), the prologue switches the printer to
+it with \fBESC [ T\fR.
+.SH OPTIONS
+.TP
+.B \-o, \-\-output \fIFILE\fR
+Write to \fIFILE\fR instead of standard output.
+.TP
+.B \-i, \-\-no\-init
+Skip the prologue and the final \fBESC @\fR.  By default the prologue
+emits \fBESC @\fR, auto line feed off, emphasized off, single character
+size, \fBESC I\fR (quality and pitch), the line spacing, the code page
+and any margins.
+.TP
+.B \-F, \-\-no\-ff
+Skip the trailing form feed.
+.TP
+.B \-\-cpi \fIN\fR
+Body pitch: 10 (default), 12 or 17.
+.TP
+.B \-\-quality \fIdraft|lq\fR
+Body print quality.  Default \fIlq\fR.  Fenced code blocks always print
+in draft.
+.TP
+.B \-\-lpi \fIN\fR
+Lines per inch, 1..72.  Default 6.
+.TP
+.B \-\-left\-margin \fIN\fR, \-\-right\-margin \fIN\fR
+Printer margins in columns, sent together as \fBESC X\fR (a missing
+left margin is 0, a missing right margin is the carriage width).  When
+both are given, \fIright \- left\fR is also the word\(hywrap width.
+.TP
+.B \-\-page\-width \fIN\fR
+Word\(hywrap width in columns at the body pitch.
+.TP
+.B \-\-charset \fINAME\fR
+Output character encoding, anything
+.BR iconv (3)
+accepts.  Default \fICP437\fR.
+.TP
+.B \-\-smileys
+Expand emoji shortcodes such as \fB:smile:\fR to ASCII.
+.TP
+.B \-\-link\-urls
+Also print \fB" (url)"\fR after the underlined text of explicit links.
+.TP
+.B \-h, \-\-help
+Print usage and exit.
+.TP
+.B \-V, \-\-version
+Print version and exit.
+.SH MARKDOWN MAPPING
+As
+.BR escpmd (1),
+except:
+.TP
+\fBHeadings\fR
+H1 = double width (\fBESC W\fR) + double height (\fBESC [ @\fR) + bold.
+H2 = double width + bold.  Double\(hywidth text counts two columns when
+wrapping.
+.TP
+\fBInline emphasis\fR
+\fB**strong**\fR \(rA bold.  \fB*emphasis*\fR and \fB~~strike~~\fR
+\(rA underline.
+.TP
+\fBCode\fR
+Condensed (SI) and draft (\fBESC H\fR); afterwards DC2 (plus
+\fBESC :\fR at 12 cpi) and \fBESC G\fR restore the body style.
+.SH EXIT STATUS
+0 on success, 2 on any error (bad option, missing file, write error,
+markdown parser failure).
+.SH NOTES
+Leave the LA75 Plus set\(hyup option
+.B X24 9 "Alternate Graphic Mode"
+off: it changes the units of the line\(hyspacing commands.
+.SH SEE ALSO
+.BR ibmpp (1),
+.BR escpmd (1),
+.IR docs/ibm-commands.md ,
+.IR docs/escpmd-mapping.md .
+.SH AUTHOR
+Mark Wickens <solutions@agilemindswork.uk>
