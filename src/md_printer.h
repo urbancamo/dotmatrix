@@ -26,6 +26,7 @@ typedef struct {
     int lpi;
     int left_margin;     /* -1 = unset */
     int right_margin;    /* -1 = unset */
+    const char *charset; /* --charset: iconv name of the output encoding */
 } md_body_t;
 
 typedef struct {
@@ -44,6 +45,7 @@ typedef struct {
     int draft_quality;            /* quality id used for code blocks */
     int max_lpi;
     int code_font;                /* font for code and tables */
+    int wrap_by_default;          /* no --page-width/margins: wrap at columns_at(cpi) */
 
     /* ----- CLI validation ----- */
     int (*valid_cpi)(int cpi);

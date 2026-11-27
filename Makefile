@@ -1,10 +1,10 @@
-# Portable POSIX Makefile for the escp, escpmd and ibmpp utilities.
+# Portable POSIX Makefile for the escp, escpmd, ibmpp and ibmppmd utilities.
 #
 # Tested on macOS (clang), Linux (gcc/clang), FreeBSD and OpenBSD.
 # Uses only features defined by POSIX.1-2008, so it works with both BSD
 # make and GNU make.
 
-PROGS      = escp escpmd ibmpp
+PROGS      = escp escpmd ibmpp ibmppmd
 SRCDIR     = src
 VENDORDIR  = src/vendor
 BINDIR     = bin
@@ -34,10 +34,11 @@ ESCP_OBJ   = $(SRCDIR)/escp.o
 MD4C_OBJ   = $(VENDORDIR)/md4c/md4c.o
 ESCPMD_OBJ = $(SRCDIR)/escpmd.o
 MD_ESCP_OBJ = $(SRCDIR)/md_escp.o
+MD_IBM_OBJ  = $(SRCDIR)/md_ibm.o
 IBM_OBJ    = $(SRCDIR)/ibm_codes.o
 IBMPP_OBJ  = $(SRCDIR)/ibmpp.o
 
-all: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp
+all: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd
 
 $(BINDIR)/escp: $(ESCP_OBJ) $(CORE_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCP_OBJ) $(CORE_OBJ)
@@ -47,6 +48,9 @@ $(BINDIR)/escpmd: $(ESCPMD_OBJ) $(MD_ESCP_OBJ) $(CORE_OBJ) $(MD4C_OBJ) | $(BINDI
 
 $(BINDIR)/ibmpp: $(IBMPP_OBJ) $(IBM_OBJ) $(CORE_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(IBMPP_OBJ) $(IBM_OBJ) $(CORE_OBJ)
+
+$(BINDIR)/ibmppmd: $(ESCPMD_OBJ) $(MD_IBM_OBJ) $(IBM_OBJ) $(CORE_OBJ) $(MD4C_OBJ) | $(BINDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCPMD_OBJ) $(MD_IBM_OBJ) $(IBM_OBJ) $(CORE_OBJ) $(MD4C_OBJ) $(ICONV_LIBS)
 
 $(SRCDIR)/escp.o: $(SRCDIR)/escp.c $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/escp.c
@@ -63,6 +67,9 @@ $(SRCDIR)/ibmpp.o: $(SRCDIR)/ibmpp.c $(SRCDIR)/ibm_codes.h $(SRCDIR)/escp_codes.
 $(SRCDIR)/md_escp.o: $(SRCDIR)/md_escp.c $(SRCDIR)/md_printer.h $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/md_escp.c
 
+$(SRCDIR)/md_ibm.o: $(SRCDIR)/md_ibm.c $(SRCDIR)/md_printer.h $(SRCDIR)/ibm_codes.h
+	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/md_ibm.c
+
 $(SRCDIR)/escpmd.o: $(SRCDIR)/escpmd.c $(SRCDIR)/md_printer.h $(SRCDIR)/escp_codes.h $(VENDORDIR)/md4c/md4c.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -I$(VENDORDIR)/md4c -c -o $@ $(SRCDIR)/escpmd.c
 
@@ -78,29 +85,32 @@ clean:
 	rm -rf $(BINDIR)
 	rm -f $(TESTDIR)/*.actual $(TESTDIR)/*.tmp
 	rm -f $(TESTDIR)/md-cases/*.actual $(TESTDIR)/md-cases/*.tmp
+	rm -f $(TESTDIR)/ibmmd-cases/*.actual $(TESTDIR)/ibmmd-cases/*.tmp
 
-test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp
+test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd
 	@cd $(TESTDIR) && ESCP=../$(BINDIR)/escp sh ./run.sh
 	@cd $(TESTDIR) && ESCPMD=../$(BINDIR)/escpmd sh ./run-md.sh
 	@cd $(TESTDIR) && ESCP=../$(BINDIR)/ibmpp CASES_FILE=ibm-cases.txt sh ./run.sh
+	@cd $(TESTDIR) && ESCPMD=../$(BINDIR)/ibmppmd CASE_DIR=ibmmd-cases NL=0d0a sh ./run-md.sh
 
 # Regenerate the plain-text (.txt) companions of the md-cases fixtures.
 txt:
 	@cd $(TESTDIR) && sh ./gen-txt.sh
 
-install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1
+install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1
 	mkdir -p $(DESTDIR)$(BINPREFIX) $(DESTDIR)$(MANPREFIX)
 	cp $(BINDIR)/escp   $(DESTDIR)$(BINPREFIX)/escp
 	cp $(BINDIR)/escpmd $(DESTDIR)$(BINPREFIX)/escpmd
 	cp $(BINDIR)/ibmpp  $(DESTDIR)$(BINPREFIX)/ibmpp
-	chmod 755 $(DESTDIR)$(BINPREFIX)/escp $(DESTDIR)$(BINPREFIX)/escpmd $(DESTDIR)$(BINPREFIX)/ibmpp
+	cp $(BINDIR)/ibmppmd $(DESTDIR)$(BINPREFIX)/ibmppmd
+	chmod 755 $(DESTDIR)$(BINPREFIX)/escp $(DESTDIR)$(BINPREFIX)/escpmd $(DESTDIR)$(BINPREFIX)/ibmpp $(DESTDIR)$(BINPREFIX)/ibmppmd
 	cp $(DOCDIR)/escp.1   $(DESTDIR)$(MANPREFIX)/escp.1
 	cp $(DOCDIR)/escpmd.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 	chmod 644 $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 
 uninstall:
 	rm -f $(DESTDIR)$(BINPREFIX)/escp   $(DESTDIR)$(BINPREFIX)/escpmd
-	rm -f $(DESTDIR)$(BINPREFIX)/ibmpp
+	rm -f $(DESTDIR)$(BINPREFIX)/ibmpp $(DESTDIR)$(BINPREFIX)/ibmppmd
 	rm -f $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 
 .PHONY: all clean test txt install uninstall

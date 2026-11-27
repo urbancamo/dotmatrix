@@ -175,13 +175,32 @@ Each stage leaves `make test` green.
      485 old-vs-new comparisons (every md-case and doc × 10 option sets,
      plus error and `-V` paths) showed no differences in output or exit
      code.
-4. **`ibmppmd`.**
-   - Write `src/md_ibm.c` and link it with `escpmd.o`, giving CR LF line
-     endings, the italic→underline fallback, CP437 default, 80-column
-     widths and the 10→12→17 ladder.
-   - Tests: `tests/ibmmd-cases/` reusing the existing `.md` inputs with
-     IBM `.hex` goldens, plus cases for CR LF and for parameter bytes
-     equal to 0x0A that must not be translated.
+4. **`ibmppmd`.** *(done)*
+   - `src/md_ibm.c` linked with `escpmd.o` gives:
+     - CR LF line endings;
+     - italic → underline (`~~strike~~` stays underline);
+     - no `--font`;
+     - `--cpi 10|12|17` and `--lpi` up to 72;
+     - CP437 default, and `ESC [ T` when `--charset` names a supported
+       code page (`CP850`, `IBM865`, ...);
+     - word-wrap at the 80-column carriage by default
+       (`wrap_by_default`);
+     - a 10 → 12 → 17 table ladder, where 17 is selected with `SI`;
+       `--page-width` is scaled per pitch.
+   - Prologue: `ESC @`, `ESC 5 0`, `ESC F`, `ESC [ @ … 01 01` (single
+     size), `ESC I`, line spacing, optional `ESC [ T` and `ESC X`. It
+     pins every set-up option `ESC @` might restore.
+   - Code blocks: `SI` + `ESC H`, restored with `ESC G` + `DC2` (+
+     `ESC :` at 12 cpi). At 12 cpi, `SI` is preceded by `DC2` because
+     the X24E ignores `SI` at elite.
+   - Shared renderer fix: double-width text (H1/H2) counts two columns
+     per character when wrapping. This also changes `escpmd` output for
+     long headings when a width is set (new case `wrap-heading`).
+   - Tests: `tests/ibmmd-cases/` holds every md-case input plus IBM-only
+     cases (`em-link-nested`, `param-0a`, `charset-850`,
+     `charset-latin1`, `margin-left-only`, `code-elite`, `default-wrap`,
+     `table-elite`, `table-condensed17`, `wrap-heading`).
+     `run-md.sh` takes `NL=0d0a` for its built-in checks.
 5. **Docs, build and hardware check.**
    - `docs/ibm-commands.md` (command → option → LA75 Appendix D table),
      `docs/ibmpp.1`, `docs/ibmppmd.1`, a README section.

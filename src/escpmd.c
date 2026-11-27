@@ -352,7 +352,7 @@ static void drain_staging(state_t *s)
 static md_body_t body_of(const state_t *s)
 {
     md_body_t b = { s->body_cpi, s->body_font, s->body_quality, s->body_lpi,
-                    s->left_margin, s->right_margin };
+                    s->left_margin, s->right_margin, s->charset };
     return b;
 }
 
@@ -1802,6 +1802,9 @@ int main(int argc, char **argv)
             && s.right_margin > s.left_margin) {
         s.page_width = s.right_margin - s.left_margin;
     }
+    /* Narrow-carriage backends wrap at the carriage width by default. */
+    if (s.page_width == 0 && P->wrap_by_default)
+        s.page_width = P->columns_at(s.body_cpi);
 
     open_iconv(&s);
 

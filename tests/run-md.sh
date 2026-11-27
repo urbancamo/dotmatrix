@@ -16,6 +16,8 @@ set -u
 
 ESCPMD=${ESCPMD:-../bin/escpmd}
 CASE_DIR=${CASE_DIR:-md-cases}
+# Line ending the renderer emits, as hex: 0a (Epson) or 0d0a (IBM).
+NL=${NL:-0a}
 
 if [ ! -x "$ESCPMD" ]; then
     printf 'FATAL: %s is not executable; build first with `make`.\n' "$ESCPMD" >&2
@@ -92,7 +94,7 @@ fi
 # -o writes to file
 tmp=$(mktemp ./escpmd-test.XXXXXX) || exit 2
 printf 'hi\n' | "$ESCPMD" --no-init --no-ff -o "$tmp"
-if [ "$(od -An -tx1 -v < "$tmp" | tr -d ' \n')" = "68690a" ]; then
+if [ "$(od -An -tx1 -v < "$tmp" | tr -d ' \n')" = "6869$NL" ]; then
     PASS=$((PASS+1))
     echo "PASS  -o writes to file"
 else
@@ -107,7 +109,7 @@ fb=$(mktemp ./escpmd-test.XXXXXX) || exit 2
 printf 'a\n' > "$fa"
 printf 'b\n' > "$fb"
 got=$("$ESCPMD" --no-init --no-ff "$fa" "$fb" | od -An -tx1 -v | tr -d ' \n')
-if [ "$got" = "610a0c620a" ]; then
+if [ "$got" = "61${NL}0c62${NL}" ]; then
     PASS=$((PASS+1))
     echo "PASS  multi-file insert FF between docs"
 else
