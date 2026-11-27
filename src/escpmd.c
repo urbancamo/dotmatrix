@@ -182,6 +182,13 @@ typedef struct {
 
 /* ----- small helpers ----- */
 
+/* Columns occupied by n printable bytes: double-width text takes two
+ * columns per character, so wrapping must count it twice. */
+static int cols(const state_t *s, size_t n)
+{
+    return (int)n * (s->double_width_depth > 0 ? 2 : 1);
+}
+
 static void die(const char *fmt, ...)
 {
     va_list ap;
@@ -240,7 +247,7 @@ static void flush_word(state_t *s)
 {
     if (s->word_buf.len == 0 && !s->pending_space) return;
 
-    int gap   = s->pending_space ? 1 : 0;
+    int gap   = s->pending_space ? cols(s, 1) : 0;
     int width = s->page_width;
 
     if (width > 0 && s->column > 0
@@ -253,7 +260,7 @@ static void flush_word(state_t *s)
         s->pending_space = 0;
     } else if (s->pending_space) {
         raw_out_bytes(s, (const unsigned char *)" ", 1);
-        s->column++;
+        s->column += gap;
         s->pending_space = 0;
     }
 
@@ -282,7 +289,7 @@ static void out_visible_run(state_t *s, const unsigned char *bytes, size_t n)
 {
     if (n == 0) return;
     bb_append(&s->word_buf, bytes, n);
-    s->word_visible += (int)n;
+    s->word_visible += cols(s, n);
     s->at_line_start = 0;
 }
 
@@ -293,7 +300,7 @@ static void out_force_visible(state_t *s, const unsigned char *bytes, size_t n)
      * count columns directly. */
     flush_word(s);
     raw_out_bytes(s, bytes, n);
-    s->column += (int)n;
+    s->column += cols(s, n);
     s->at_line_start = 0;
 }
 
