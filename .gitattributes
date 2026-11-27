@@ -1,0 +1,2 @@
+# Test fixture with deliberate CR LF line endings; store bytes verbatim.
+tests/ibm-crlf.in -text

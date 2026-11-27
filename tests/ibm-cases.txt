@@ -1,0 +1,115 @@
+# LABEL : ARGS : EXPECTED HEX
+#
+# Byte-level tests for ibmpp (IBM Proprinter X24E). Run with:
+#     cd tests && ESCP=../bin/ibmpp CASES_FILE=ibm-cases.txt sh ./run.sh
+#
+# Every byte sequence is checked against Appendix D of the DEC LA75 Plus
+# manual (reference/la75plus/LA75-Plus-Manual.pdf). Table numbers are
+# noted per group. Several codes deliberately differ from their Epson
+# meanings and are pinned here: ESC P (proportional), ESC 5 (auto LF),
+# ESC G/H (NLQ), DC2 (pica).
+
+# --- control characters (Table D-2) ---
+bell               : --bell                                : 07
+bs                 : --bs                                  : 08
+ht                 : --ht                                  : 09
+lf                 : --lf                                  : 0A
+vt                 : --vt                                  : 0B
+ff                 : --ff                                  : 0C
+cr                 : --cr                                  : 0D
+double-width-line  : --double-width-line                   : 0E
+cancel-dw-line     : --cancel-double-width-line            : 14
+condensed          : --condensed                           : 0F
+select             : --select                              : 11
+deselect           : --deselect                            : 13
+cancel             : --cancel                              : 18
+
+# --- terminal management (Table D-3) ---
+init               : --init                                : 1B 40
+init-short         : -i                                    : 1B 40
+reset              : --reset                               : 1B 40
+code-page-437      : --code-page 437                       : 1B 5B 54 04 00 00 00 01 B5
+code-page-850      : --code-page 850                       : 1B 5B 54 04 00 00 00 03 52
+code-page-865      : --code-page 865                       : 1B 5B 54 04 00 00 00 03 61
+code-page-220      : --code-page 220                       : 1B 5B 54 04 00 00 00 00 DC
+
+# --- pitch (Tables D-2, D-5) ---
+pica               : --pica                                : 12
+elite              : --elite                               : 1B 3A
+cpi-10             : --cpi 10                              : 12
+cpi-12             : --cpi 12                              : 1B 3A
+cpi-17             : --cpi 17                              : 0F
+proportional-on    : --proportional on                     : 1B 50 01
+proportional-off   : --proportional off                    : 1B 50 00
+
+# --- print quality (Table D-5) ---
+quality-lq         : --quality lq                          : 1B 47
+quality-draft      : --quality draft                       : 1B 48
+mode-draft-10      : --print-mode draft,10                 : 1B 49 00
+mode-lq-10         : --print-mode lq,10                    : 1B 49 02
+mode-draft-12      : --print-mode draft,12                 : 1B 49 08
+mode-lq-12         : --print-mode lq,12                    : 1B 49 0A
+mode-draft-17      : --print-mode draft,17                 : 1B 49 10
+mode-lq-17         : --print-mode lq,17                    : 1B 49 12
+mode-proportional  : --print-mode proportional             : 1B 49 03
+
+# --- style (Table D-5) ---
+bold-on            : --bold on                             : 1B 45
+bold-off           : --bold off                            : 1B 46
+underline-on       : --underline on                        : 1B 2D 01
+underline-off      : --underline off                       : 1B 2D 00
+overline-on        : --overline on                         : 1B 5F 01
+overline-off       : --overline off                        : 1B 5F 00
+double-width-on    : --double-width on                     : 1B 57 01
+double-width-off   : --double-width off                    : 1B 57 00
+double-height-on   : --double-height on                    : 1B 5B 40 04 00 00 00 02 00
+double-height-off  : --double-height off                   : 1B 5B 40 04 00 00 00 01 00
+script-super       : --script super                        : 1B 53 00
+script-sub         : --script sub                          : 1B 53 01
+script-none        : --script none                         : 1B 54
+color-black        : --color black                         : 1B 72 00
+color-magenta      : --color magenta                       : 1B 72 01
+color-green        : --color green                         : 1B 72 06
+
+# --- vertical form handling (Tables D-4, D-7) ---
+line-spacing-1/8   : --line-spacing 1/8                    : 1B 30
+line-spacing-7/72  : --line-spacing 7/72                   : 1B 31
+line-spacing-1/6   : --line-spacing 1/6                    : 1B 41 0C 1B 32
+ls-72              : --line-spacing-72 10                  : 1B 41 0A 1B 32
+ls-216             : --line-spacing-216 30                 : 1B 33 1E
+feed-216           : --feed-216 10                         : 1B 4A 0A
+lpi-6              : --lpi 6                               : 1B 41 0C 1B 32
+lpi-8              : --lpi 8                               : 1B 30
+lpi-9              : --lpi 9                               : 1B 41 08 1B 32
+top-of-form        : --top-of-form                         : 1B 34
+auto-lf-on         : --auto-lf on                          : 1B 35 01
+auto-lf-off        : --auto-lf off                         : 1B 35 00
+page-lines         : --page-lines 66                       : 1B 43 42
+page-inches        : --page-inches 11                      : 1B 43 00 0B
+skip-perf          : --skip-perf 6                         : 1B 4E 06
+no-skip-perf       : --no-skip-perf                        : 1B 4F
+
+# --- horizontal form handling (Table D-5) ---
+margins            : --margins 5,75                        : 1B 58 05 4B
+h-rel              : --h-rel 300                           : 1B 64 2C 01
+clear-htabs        : --clear-htabs                         : 1B 44 00
+clear-vtabs        : --clear-vtabs                         : 1B 42 00
+default-htabs      : --default-htabs                       : 1B 52
+unidirectional-on  : --unidirectional on                   : 1B 55 01
+unidirectional-off : --unidirectional off                  : 1B 55 00
+
+# --- character set (Table D-9) ---
+char-set-1         : --char-set 1                          : 1B 37
+char-set-2         : --char-set 2                          : 1B 36
+
+# --- misc ---
+text               : --text Hi                             : 48 69
+raw                : --raw "1B 40"                         : 1B 40
+ordering           : --init --bold on --text A --bold off  : 1B 40 1B 45 41 1B 46
+
+# --- CR/LF translation of stdin (--crlf) ---
+# ibm-crlf.in contains: "a\nb\r\nc\n" -> bare LFs gain a CR, CR LF untouched.
+crlf               : --crlf < ibm-crlf.in                  : 61 0D 0A 62 0D 0A 63 0D 0A
+crlf-wrapped       : --init --crlf --ff < ibm-crlf.in      : 1B 40 61 0D 0A 62 0D 0A 63 0D 0A 0C
+# Escape-sequence parameters equal to 0x0A are never translated.
+param-0a           : --line-spacing-72 10 --feed-216 10    : 1B 41 0A 1B 32 1B 4A 0A

@@ -1,10 +1,10 @@
-# Portable POSIX Makefile for the escp and escpmd utilities.
+# Portable POSIX Makefile for the escp, escpmd and ibmpp utilities.
 #
 # Tested on macOS (clang), Linux (gcc/clang), FreeBSD and OpenBSD.
 # Uses only features defined by POSIX.1-2008, so it works with both BSD
 # make and GNU make.
 
-PROGS      = escp escpmd
+PROGS      = escp escpmd ibmpp
 SRCDIR     = src
 VENDORDIR  = src/vendor
 BINDIR     = bin
@@ -33,8 +33,10 @@ CORE_OBJ   = $(SRCDIR)/escp_codes.o
 ESCP_OBJ   = $(SRCDIR)/escp.o
 MD4C_OBJ   = $(VENDORDIR)/md4c/md4c.o
 ESCPMD_OBJ = $(SRCDIR)/escpmd.o
+IBM_OBJ    = $(SRCDIR)/ibm_codes.o
+IBMPP_OBJ  = $(SRCDIR)/ibmpp.o
 
-all: $(BINDIR)/escp $(BINDIR)/escpmd
+all: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp
 
 $(BINDIR)/escp: $(ESCP_OBJ) $(CORE_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCP_OBJ) $(CORE_OBJ)
@@ -42,11 +44,20 @@ $(BINDIR)/escp: $(ESCP_OBJ) $(CORE_OBJ) | $(BINDIR)
 $(BINDIR)/escpmd: $(ESCPMD_OBJ) $(CORE_OBJ) $(MD4C_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCPMD_OBJ) $(CORE_OBJ) $(MD4C_OBJ) $(ICONV_LIBS)
 
+$(BINDIR)/ibmpp: $(IBMPP_OBJ) $(IBM_OBJ) $(CORE_OBJ) | $(BINDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(IBMPP_OBJ) $(IBM_OBJ) $(CORE_OBJ)
+
 $(SRCDIR)/escp.o: $(SRCDIR)/escp.c $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/escp.c
 
 $(SRCDIR)/escp_codes.o: $(SRCDIR)/escp_codes.c $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/escp_codes.c
+
+$(SRCDIR)/ibm_codes.o: $(SRCDIR)/ibm_codes.c $(SRCDIR)/ibm_codes.h $(SRCDIR)/escp_codes.h
+	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/ibm_codes.c
+
+$(SRCDIR)/ibmpp.o: $(SRCDIR)/ibmpp.c $(SRCDIR)/ibm_codes.h $(SRCDIR)/escp_codes.h
+	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/ibmpp.c
 
 $(SRCDIR)/escpmd.o: $(SRCDIR)/escpmd.c $(SRCDIR)/escp_codes.h $(VENDORDIR)/md4c/md4c.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -I$(VENDORDIR)/md4c -c -o $@ $(SRCDIR)/escpmd.c
@@ -64,21 +75,28 @@ clean:
 	rm -f $(TESTDIR)/*.actual $(TESTDIR)/*.tmp
 	rm -f $(TESTDIR)/md-cases/*.actual $(TESTDIR)/md-cases/*.tmp
 
-test: $(BINDIR)/escp $(BINDIR)/escpmd
+test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp
 	@cd $(TESTDIR) && ESCP=../$(BINDIR)/escp sh ./run.sh
 	@cd $(TESTDIR) && ESCPMD=../$(BINDIR)/escpmd sh ./run-md.sh
+	@cd $(TESTDIR) && ESCP=../$(BINDIR)/ibmpp CASES_FILE=ibm-cases.txt sh ./run.sh
 
-install: $(BINDIR)/escp $(BINDIR)/escpmd $(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1
+# Regenerate the plain-text (.txt) companions of the md-cases fixtures.
+txt:
+	@cd $(TESTDIR) && sh ./gen-txt.sh
+
+install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1
 	mkdir -p $(DESTDIR)$(BINPREFIX) $(DESTDIR)$(MANPREFIX)
 	cp $(BINDIR)/escp   $(DESTDIR)$(BINPREFIX)/escp
 	cp $(BINDIR)/escpmd $(DESTDIR)$(BINPREFIX)/escpmd
-	chmod 755 $(DESTDIR)$(BINPREFIX)/escp $(DESTDIR)$(BINPREFIX)/escpmd
+	cp $(BINDIR)/ibmpp  $(DESTDIR)$(BINPREFIX)/ibmpp
+	chmod 755 $(DESTDIR)$(BINPREFIX)/escp $(DESTDIR)$(BINPREFIX)/escpmd $(DESTDIR)$(BINPREFIX)/ibmpp
 	cp $(DOCDIR)/escp.1   $(DESTDIR)$(MANPREFIX)/escp.1
 	cp $(DOCDIR)/escpmd.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 	chmod 644 $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 
 uninstall:
 	rm -f $(DESTDIR)$(BINPREFIX)/escp   $(DESTDIR)$(BINPREFIX)/escpmd
+	rm -f $(DESTDIR)$(BINPREFIX)/ibmpp
 	rm -f $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 
-.PHONY: all clean test install uninstall
+.PHONY: all clean test txt install uninstall
