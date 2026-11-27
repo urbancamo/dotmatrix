@@ -33,6 +33,7 @@ CORE_OBJ   = $(SRCDIR)/escp_codes.o
 ESCP_OBJ   = $(SRCDIR)/escp.o
 MD4C_OBJ   = $(VENDORDIR)/md4c/md4c.o
 ESCPMD_OBJ = $(SRCDIR)/escpmd.o
+MD_ESCP_OBJ = $(SRCDIR)/md_escp.o
 IBM_OBJ    = $(SRCDIR)/ibm_codes.o
 IBMPP_OBJ  = $(SRCDIR)/ibmpp.o
 
@@ -41,8 +42,8 @@ all: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp
 $(BINDIR)/escp: $(ESCP_OBJ) $(CORE_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCP_OBJ) $(CORE_OBJ)
 
-$(BINDIR)/escpmd: $(ESCPMD_OBJ) $(CORE_OBJ) $(MD4C_OBJ) | $(BINDIR)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCPMD_OBJ) $(CORE_OBJ) $(MD4C_OBJ) $(ICONV_LIBS)
+$(BINDIR)/escpmd: $(ESCPMD_OBJ) $(MD_ESCP_OBJ) $(CORE_OBJ) $(MD4C_OBJ) | $(BINDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCPMD_OBJ) $(MD_ESCP_OBJ) $(CORE_OBJ) $(MD4C_OBJ) $(ICONV_LIBS)
 
 $(BINDIR)/ibmpp: $(IBMPP_OBJ) $(IBM_OBJ) $(CORE_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(IBMPP_OBJ) $(IBM_OBJ) $(CORE_OBJ)
@@ -59,7 +60,10 @@ $(SRCDIR)/ibm_codes.o: $(SRCDIR)/ibm_codes.c $(SRCDIR)/ibm_codes.h $(SRCDIR)/esc
 $(SRCDIR)/ibmpp.o: $(SRCDIR)/ibmpp.c $(SRCDIR)/ibm_codes.h $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/ibmpp.c
 
-$(SRCDIR)/escpmd.o: $(SRCDIR)/escpmd.c $(SRCDIR)/escp_codes.h $(VENDORDIR)/md4c/md4c.h
+$(SRCDIR)/md_escp.o: $(SRCDIR)/md_escp.c $(SRCDIR)/md_printer.h $(SRCDIR)/escp_codes.h
+	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/md_escp.c
+
+$(SRCDIR)/escpmd.o: $(SRCDIR)/escpmd.c $(SRCDIR)/md_printer.h $(SRCDIR)/escp_codes.h $(VENDORDIR)/md4c/md4c.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -I$(VENDORDIR)/md4c -c -o $@ $(SRCDIR)/escpmd.c
 
 # md4c is vendored upstream code: compile without our strict warnings.

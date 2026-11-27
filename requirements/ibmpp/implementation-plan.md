@@ -91,8 +91,9 @@ X24E mode has no equivalent. See design decision 4.
    the IBM emitters take both and emit one `ESC I`. `DC2`/`ESC :`/`SI`
    are also available as standalone pitch changes.
 4. **Italic and strike-through fallback.** By default, `*emphasis*`
-   renders as underline in `ibmppmd`, and `~~strike~~` renders as plain
-   text wrapped in `-`. Bold, headings etc. keep their existing mappings.
+   renders as underline in `ibmppmd`. `~~strike~~` keeps `escpmd`'s
+   existing underline mapping. Bold, headings etc. keep their existing
+   mappings.
    Switching to DEC mode for italic is not an option: in this setup DEC
    protocol is used on the serial port and X24E on the parallel port.
 5. **Pitches are 10, 12, 17.** 15 cpi is rejected by `ibmpp`; in
@@ -117,17 +118,22 @@ X24E mode has no equivalent. See design decision 4.
 - `src/ibmpp.c` — CLI, a sibling of `escp.c`. It's a separate file rather
   than shared code because the option sets differ substantially; option
   names match `escp` wherever the meaning is the same.
-- `src/printer_ops.h` — a struct of function pointers for the operations
-  `escpmd.c` needs (init, cpi, quality, bold, italic, underline,
-  double width/height, condensed on/off, font-for-table, lpi, margins,
-  ff, text-newline), plus capability data (supported pitches, widths per
-  pitch, italic fallback, default charset, newline bytes).
-  - `escp_ops` wraps the existing `escp_codes` calls — output must stay
-    **byte-identical**.
-  - `ibm_ops` wraps `ibm_codes`.
-- `escpmd.c` is refactored onto `printer_ops` and compiled twice from the
-  same source: `-DPRINTER_ESCP` → `escpmd`, `-DPRINTER_IBM` → `ibmppmd`
-  (selects the ops table, program name, help text and defaults).
+- `src/md_printer.h` — the `md_printer_t` backend interface: a struct
+  of function pointers for every operation the renderer needs (prologue,
+  reset, ff, bold, italic, underline, double width/height, font,
+  quality, cpi, condensed on/off), plus defaults, help text, the newline
+  sequence and page geometry (`columns_at`, `table_style`).
+  - A `NULL` `italic` makes the renderer fall back to underline, sharing
+    the underline depth so nested spans stay balanced.
+  - A `NULL` `font` means the printer has no fonts: `--font` is rejected
+    and the code/table font switch is skipped.
+  - `src/md_escp.c` is the Epson backend (wraps `escp_codes`); its output
+    is byte-identical to the pre-refactor `escpmd`.
+  - `src/md_ibm.c` is the X24E backend (wraps `ibm_codes`).
+- `escpmd.c` is backend-agnostic and compiled once. Each binary links one
+  backend, which defines `const md_printer_t md_printer`:
+  `escpmd` = `escpmd.o` + `md_escp.o`; `ibmppmd` = `escpmd.o` +
+  `md_ibm.o` + `ibm_codes.o`. No `#ifdef`s.
 
 ## Implementation stages
 
@@ -161,14 +167,16 @@ Each stage leaves `make test` green.
    - Tests: `tests/ibm-cases.txt` (+ `tests/ibm-crlf.in`), run by the
      existing `tests/run.sh` with `ESCP=../bin/ibmpp
      CASES_FILE=ibm-cases.txt`.
-3. **`printer_ops` refactor of `escpmd`.**
-   - Prerequisite: commit the current in-progress `escpmd.c` work first.
-   - Introduce `printer_ops`, route all ~38 `escp_*` call sites through
-     it, and move the width table (`get_effective_page_width`) and pitch
-     ladder (`determine_table_style`) into capability data.
-   - The existing `tests/md-cases` must pass with no `.hex` changes.
+3. **Backend refactor of `escpmd`.** *(done)*
+   - Introduced `md_printer.h` / `md_escp.c` and routed every `escp_*`
+     call, the newline bytes, the width table and the table pitch ladder
+     through the backend.
+   - Verified byte-identical: all `tests/md-cases` pass unchanged, and
+     485 old-vs-new comparisons (every md-case and doc × 10 option sets,
+     plus error and `-V` paths) showed no differences in output or exit
+     code.
 4. **`ibmppmd`.**
-   - Build from `escpmd.c` with `-DPRINTER_IBM`, adding CR LF line
+   - Write `src/md_ibm.c` and link it with `escpmd.o`, giving CR LF line
      endings, the italic→underline fallback, CP437 default, 80-column
      widths and the 10→12→17 ladder.
    - Tests: `tests/ibmmd-cases/` reusing the existing `.md` inputs with

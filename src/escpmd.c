@@ -1,12 +1,13 @@
 /*
- * escpmd - render Markdown to an ESC/P 2 byte stream.
+ * escpmd / ibmppmd - render Markdown to a dot-matrix printer stream.
  *
  *     escpmd README.md | lp -d pp404
  *     cat doc.md | escpmd --cpi 12 --quality lq > pp404.bin
  *
  * Input is CommonMark (with GFM tables, strikethrough and autolinks via
- * md4c). Output is the same kind of ESC/P that escp(1) emits, produced
- * via the shared escp_codes module.
+ * md4c). The printer command set comes from the backend linked into the
+ * binary (see md_printer.h): md_escp.c gives escpmd its Epson ESC/P 2
+ * output, md_ibm.c gives ibmppmd IBM Proprinter X24E output.
  *
  * All ESC sequences and printable bytes pass through a single
  * line-buffered emitter (see "line layout" below) so the program can
@@ -19,7 +20,8 @@
 
 #define _POSIX_C_SOURCE 200809L
 
-#include "escp_codes.h"
+#include "escp_codes.h"   /* escp_set_progname: shared byte layer */
+#include "md_printer.h"
 #include "md4c.h"
 
 #include <ctype.h>
@@ -31,8 +33,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROG_NAME    "escpmd"
-#define PROG_VERSION "1.1.0"
+/* The linked printer backend. */
+static const md_printer_t *const P = &md_printer;
+
+#define PROG_NAME    (P->prog_name)
 
 #define MAX_LIST_DEPTH 16
 #define MAX_INDENT     16
@@ -55,7 +59,7 @@ static void bb_append(bytebuf_t *b, const unsigned char *src, size_t n)
         size_t nc = b->cap ? b->cap : 64;
         while (nc < b->len + n) nc *= 2;
         unsigned char *p = realloc(b->buf, nc);
-        if (!p) { fprintf(stderr, PROG_NAME ": out of memory\n"); exit(2); }
+        if (!p) { fprintf(stderr, "%s: out of memory\n", PROG_NAME); exit(2); }
         b->buf = p;
         b->cap = nc;
     }
@@ -119,7 +123,7 @@ typedef struct {
     /* UTF-8 → target-charset conversion */
     iconv_t conv;
 
-    /* Staging memstream: escp_codes writes here, we drain to the
+    /* Staging memstream: the printer backend writes here, we drain to the
      * line buffer immediately afterwards so it can route invisible
      * bytes through word-wrap state. */
     FILE   *staging;
@@ -243,7 +247,7 @@ static void flush_word(state_t *s)
             && s->column + gap + s->word_visible > width) {
         /* Wrap: drop the pending space, start a new line, replace it
          * with the continuation indent. */
-        raw_out_bytes(s, (const unsigned char *)"\n", 1);
+        raw_out_bytes(s, (const unsigned char *)P->newline, strlen(P->newline));
         s->column = 0;
         write_indent(s);
         s->pending_space = 0;
@@ -315,14 +319,14 @@ static void add_space(state_t *s)
 static void raw_lf(state_t *s)
 {
     flush_word(s);
-    raw_out_bytes(s, (const unsigned char *)"\n", 1);
+    raw_out_bytes(s, (const unsigned char *)P->newline, strlen(P->newline));
     s->column         = 0;
     s->pending_space  = 0;
     s->at_line_start  = 1;
 }
 
 /* Drain bytes accumulated in s->staging through out_invisible. Called
- * after every escp_codes call so style ESC sequences get routed into
+ * after every printer backend call so style ESC sequences get routed into
  * the word buffer correctly. */
 static void drain_staging(state_t *s)
 {
@@ -338,44 +342,75 @@ static void drain_staging(state_t *s)
 
 /* ----- style stacks ----- */
 
-static void push_bold(state_t *s)        { if (s->bold_depth++ == 0)         { escp_bold(s->staging, 1); drain_staging(s); } }
-static void pop_bold(state_t *s)         { if (--s->bold_depth == 0)         { escp_bold(s->staging, 0); drain_staging(s); } }
-static void push_italic(state_t *s)      { if (s->italic_depth++ == 0)       { escp_italic(s->staging, 1); drain_staging(s); } }
-static void pop_italic(state_t *s)       { if (--s->italic_depth == 0)       { escp_italic(s->staging, 0); drain_staging(s); } }
-static void push_underline(state_t *s)   { if (s->underline_depth++ == 0)    { escp_underline(s->staging, 1); drain_staging(s); } }
-static void pop_underline(state_t *s)    { if (--s->underline_depth == 0)    { escp_underline(s->staging, 0); drain_staging(s); } }
-static void push_double_width(state_t *s)  { if (s->double_width_depth++  == 0) { escp_double_width(s->staging, 1);  drain_staging(s); } }
-static void pop_double_width(state_t *s)   { if (--s->double_width_depth  == 0) { escp_double_width(s->staging, 0);  drain_staging(s); } }
-static void push_double_height(state_t *s) { if (s->double_height_depth++ == 0) { escp_double_height(s->staging, 1); drain_staging(s); } }
-static void pop_double_height(state_t *s)  { if (--s->double_height_depth == 0) { escp_double_height(s->staging, 0); drain_staging(s); } }
+static md_body_t body_of(const state_t *s)
+{
+    md_body_t b = { s->body_cpi, s->body_font, s->body_quality, s->body_lpi,
+                    s->left_margin, s->right_margin };
+    return b;
+}
 
+static void push_bold(state_t *s)        { if (s->bold_depth++ == 0)         { P->bold(s->staging, 1); drain_staging(s); } }
+static void pop_bold(state_t *s)         { if (--s->bold_depth == 0)         { P->bold(s->staging, 0); drain_staging(s); } }
+static void push_underline(state_t *s)   { if (s->underline_depth++ == 0)    { P->underline(s->staging, 1); drain_staging(s); } }
+static void pop_underline(state_t *s)    { if (--s->underline_depth == 0)    { P->underline(s->staging, 0); drain_staging(s); } }
+static void push_double_width(state_t *s)  { if (s->double_width_depth++  == 0) { P->double_width(s->staging, 1);  drain_staging(s); } }
+static void pop_double_width(state_t *s)   { if (--s->double_width_depth  == 0) { P->double_width(s->staging, 0);  drain_staging(s); } }
+static void push_double_height(state_t *s) { if (s->double_height_depth++ == 0) { P->double_height(s->staging, 1); drain_staging(s); } }
+static void pop_double_height(state_t *s)  { if (--s->double_height_depth == 0) { P->double_height(s->staging, 0); drain_staging(s); } }
+
+/* Printers without italic (the X24E) underline instead. Sharing the
+ * underline depth keeps nested italic + link spans balanced. */
+static void push_italic(state_t *s)
+{
+    if (!P->italic) { push_underline(s); return; }
+    if (s->italic_depth++ == 0) { P->italic(s->staging, 1); drain_staging(s); }
+}
+static void pop_italic(state_t *s)
+{
+    if (!P->italic) { pop_underline(s); return; }
+    if (--s->italic_depth == 0) { P->italic(s->staging, 0); drain_staging(s); }
+}
+
+/* Code font: a no-op on printers without selectable fonts. */
+static int needs_code_font(const state_t *s)
+{
+    return P->font && s->body_font != P->code_font;
+}
 static void push_courier(state_t *s)
 {
-    if (s->courier_depth++ == 0 && s->body_font != ESCP_FONT_COURIER) {
-        escp_font(s->staging, ESCP_FONT_COURIER);
+    if (s->courier_depth++ == 0 && needs_code_font(s)) {
+        P->font(s->staging, P->code_font);
         drain_staging(s);
     }
 }
 static void pop_courier(state_t *s)
 {
-    if (--s->courier_depth == 0 && s->body_font != ESCP_FONT_COURIER) {
-        escp_font(s->staging, s->body_font);
+    if (--s->courier_depth == 0 && needs_code_font(s)) {
+        P->font(s->staging, s->body_font);
         drain_staging(s);
     }
 }
-static void push_condensed(state_t *s) { if (s->condensed_depth++ == 0) { escp_condensed(s->staging);        drain_staging(s); } }
-static void pop_condensed(state_t *s)  { if (--s->condensed_depth == 0) { escp_cancel_condensed(s->staging); drain_staging(s); } }
+static void push_condensed(state_t *s)
+{
+    md_body_t b = body_of(s);
+    if (s->condensed_depth++ == 0) { P->condensed(s->staging, 1, &b); drain_staging(s); }
+}
+static void pop_condensed(state_t *s)
+{
+    md_body_t b = body_of(s);
+    if (--s->condensed_depth == 0) { P->condensed(s->staging, 0, &b); drain_staging(s); }
+}
 static void push_draft(state_t *s)
 {
-    if (s->draft_depth++ == 0 && s->body_quality != ESCP_QUALITY_DRAFT) {
-        escp_quality(s->staging, ESCP_QUALITY_DRAFT);
+    if (s->draft_depth++ == 0 && s->body_quality != P->draft_quality) {
+        P->quality(s->staging, P->draft_quality);
         drain_staging(s);
     }
 }
 static void pop_draft(state_t *s)
 {
-    if (--s->draft_depth == 0 && s->body_quality != ESCP_QUALITY_DRAFT) {
-        escp_quality(s->staging, s->body_quality);
+    if (--s->draft_depth == 0 && s->body_quality != P->draft_quality) {
+        P->quality(s->staging, s->body_quality);
         drain_staging(s);
     }
 }
@@ -674,67 +709,11 @@ static void free_wrapped_cell(wrapped_cell_t *wc)
     free(wc->lines);
 }
 
-/* Determine effective page width for a given CPI. */
-static int get_effective_page_width(state_t *s, int cpi)
+/* Printable columns at the body pitch: --page-width, else the backend's
+ * carriage default. */
+static int body_page_width(const state_t *s)
 {
-    /* If user set page_width explicitly, use it as-is (assumes it matches their CPI). */
-    if (s->page_width > 0) return s->page_width;
-
-    /* Otherwise assume wide-carriage width (~13.2" printable width). */
-    if (cpi == 10) return 132;
-    if (cpi == 12) return 158;
-    if (cpi == 15) return 198;
-    return 132;  /* fallback */
-}
-
-/* Determine table rendering strategy: which CPI and whether to use condensed.
- * Returns 1 if condensed should be used, and sets *cpi_out to the CPI to use. */
-static int determine_table_style(state_t *s, int table_width, int *cpi_out)
-{
-    int cpi = s->body_cpi;
-
-    /* Try current CPI without condensed. */
-    int avail = get_effective_page_width(s, cpi);
-    if (table_width <= avail) {
-        *cpi_out = cpi;
-        return 0;
-    }
-
-    /* Try condensed mode (approx 2x compression). */
-    if (table_width <= avail * 2) {
-        *cpi_out = cpi;
-        return 1;
-    }
-
-    /* Try 12 CPI (if not already). */
-    if (cpi != 12) {
-        avail = get_effective_page_width(s, 12);
-        if (table_width <= avail) {
-            *cpi_out = 12;
-            return 0;
-        }
-        if (table_width <= avail * 2) {
-            *cpi_out = 12;
-            return 1;
-        }
-    }
-
-    /* Try 15 CPI (if not already). */
-    if (cpi != 15) {
-        avail = get_effective_page_width(s, 15);
-        if (table_width <= avail) {
-            *cpi_out = 15;
-            return 0;
-        }
-        if (table_width <= avail * 2) {
-            *cpi_out = 15;
-            return 1;
-        }
-    }
-
-    /* Give up: use 15 CPI + condensed and let it overflow. */
-    *cpi_out = 15;
-    return 1;
+    return s->page_width > 0 ? s->page_width : P->columns_at(s->body_cpi);
 }
 
 /* Flush the buffered table with proper alignment and auto-sizing. */
@@ -752,7 +731,7 @@ static void flush_table(state_t *s)
     measure_table_columns(s, tbl, col_widths);
 
     /* Calculate available width and distribute space intelligently. */
-    int available_width = get_effective_page_width(s, s->body_cpi);
+    int available_width = body_page_width(s);
 
     /* First cap at unconstrained max and check if it fits. */
     for (int col = 0; col < tbl->num_cols; col++) {
@@ -806,22 +785,23 @@ static void flush_table(state_t *s)
 
     /* Determine style adjustments (CPI, condensed). */
     int temp_cpi;
-    int use_condensed = determine_table_style(s, table_width, &temp_cpi);
+    int use_condensed = P->table_style(s->page_width, s->body_cpi, table_width, &temp_cpi);
 
     /* Apply temporary styles. */
     int changed_cpi = (temp_cpi != s->body_cpi);
     if (changed_cpi) {
-        escp_cpi(s->staging, temp_cpi);
+        P->cpi(s->staging, temp_cpi);
         drain_staging(s);
     }
+    md_body_t body = body_of(s);
     if (use_condensed && s->condensed_depth == 0) {
-        escp_condensed(s->staging);
+        P->condensed(s->staging, 1, &body);
         drain_staging(s);
     }
-    /* Use Courier font for tables. */
-    int changed_font = (s->body_font != ESCP_FONT_COURIER && s->courier_depth == 0);
+    /* Use the code (monospace) font for tables. */
+    int changed_font = (needs_code_font(s) && s->courier_depth == 0);
     if (changed_font) {
-        escp_font(s->staging, ESCP_FONT_COURIER);
+        P->font(s->staging, P->code_font);
         drain_staging(s);
     }
 
@@ -860,9 +840,9 @@ static void flush_table(state_t *s)
 
                 /* Emit cell content; header text is bold. */
                 if (line_len > 0) {
-                    if (is_header) { escp_bold(s->staging, 1); drain_staging(s); }
+                    if (is_header) { P->bold(s->staging, 1); drain_staging(s); }
                     out_force_visible(s, (const unsigned char *)line_text, (size_t)line_len);
-                    if (is_header) { escp_bold(s->staging, 0); drain_staging(s); }
+                    if (is_header) { P->bold(s->staging, 0); drain_staging(s); }
                 }
 
                 /* Pad to column width (except last column). */
@@ -889,11 +869,11 @@ static void flush_table(state_t *s)
 
         /* Bold rule line under the header row, the full table width. */
         if (r->num_cells > 0 && r->cells[0].is_header) {
-            escp_bold(s->staging, 1);
+            P->bold(s->staging, 1);
             drain_staging(s);
             for (int i = 0; i < table_width; i++)
                 out_force_visible(s, (const unsigned char *)"-", 1);
-            escp_bold(s->staging, 0);
+            P->bold(s->staging, 0);
             drain_staging(s);
             raw_lf(s);
         }
@@ -901,15 +881,15 @@ static void flush_table(state_t *s)
 
     /* Restore original styles. */
     if (changed_font) {
-        escp_font(s->staging, s->body_font);
+        P->font(s->staging, s->body_font);
         drain_staging(s);
     }
     if (use_condensed && s->condensed_depth == 0) {
-        escp_cancel_condensed(s->staging);
+        P->condensed(s->staging, 0, &body);
         drain_staging(s);
     }
     if (changed_cpi) {
-        escp_cpi(s->staging, s->body_cpi);
+        P->cpi(s->staging, s->body_cpi);
         drain_staging(s);
     }
 
@@ -1255,13 +1235,9 @@ static int cb_enter_block(MD_BLOCKTYPE type, void *detail, void *userdata)
     switch (type) {
         case MD_BLOCK_DOC:
             if (!s->no_init) {
-                escp_init(s->staging);          drain_staging(s);
-                escp_quality(s->staging, s->body_quality); drain_staging(s);
-                escp_cpi(s->staging, s->body_cpi);         drain_staging(s);
-                escp_font(s->staging, s->body_font);       drain_staging(s);
-                escp_lpi(s->staging, s->body_lpi);         drain_staging(s);
-                if (s->left_margin  >= 0) { escp_left_margin (s->staging, s->left_margin);  drain_staging(s); }
-                if (s->right_margin >= 0) { escp_right_margin(s->staging, s->right_margin); drain_staging(s); }
+                md_body_t body = body_of(s);
+                P->prologue(s->staging, &body);
+                drain_staging(s);
             }
             s->at_line_start = 1;
             break;
@@ -1410,8 +1386,8 @@ static int cb_leave_block(MD_BLOCKTYPE type, void *detail, void *userdata)
     switch (type) {
         case MD_BLOCK_DOC:
             end_line(s);
-            if (!s->no_ff)   { escp_ff(s->staging);   drain_staging(s); }
-            if (!s->no_init) { escp_init(s->staging); drain_staging(s); }
+            if (!s->no_ff)   { P->ff(s->staging);    drain_staging(s); }
+            if (!s->no_init) { P->reset(s->staging); drain_staging(s); }
             break;
 
         case MD_BLOCK_QUOTE:
@@ -1662,22 +1638,26 @@ static void usage(FILE *fp)
     fprintf(fp,
 "Usage: %s [OPTIONS] [FILE...]\n"
 "\n"
-"Render Markdown to an ESC/P 2 byte stream suitable for piping to a\n"
+"Render Markdown to %s suitable for piping to a\n"
 "dot-matrix printer. With no FILE, reads from stdin.\n"
 "\n"
 "General:\n"
 "  -o, --output FILE     write to FILE instead of stdout\n"
 "  -i, --no-init         skip the ESC @ + body-style prologue\n"
 "  -F, --no-ff           skip the trailing form feed\n"
-"      --cpi N           body pitch: 10|12|15 (default 10)\n"
-"      --font NAME       body font (default roman); see escp(1) --font\n"
+"      --cpi N           body pitch: %s (default %d)\n",
+        PROG_NAME, P->summary, P->cpi_help, P->default_cpi);
+    if (P->font_from_name)
+        fprintf(fp,
+"      --font NAME       body font (default roman); see escp(1) --font\n");
+    fprintf(fp,
 "      --quality Q       draft|lq (default lq)\n"
 "      --lpi N           lines per inch (default 6)\n"
 "      --left-margin N   printer left margin (also used for software wrap)\n"
 "      --right-margin N  printer right margin (also used for software wrap)\n"
 "      --page-width N    override printable width used for word-wrap and the\n"
 "                        thematic break. Implied by margins when both are set.\n"
-"      --charset NAME    output character encoding (default ISO-8859-1).\n"
+"      --charset NAME    output character encoding (default %s).\n"
 "                        Anything iconv(1) accepts: ISO-8859-15, ASCII,\n"
 "                        CP437, US-ASCII, etc.\n"
 "      --smileys         expand :shortcode: emoji to ASCII (:smile: -> :))\n"
@@ -1687,9 +1667,10 @@ static void usage(FILE *fp)
 "  -V, --version         print version\n"
 "\n"
 "Examples:\n"
-"  %s README.md | lp -d pp404\n"
-"  cat doc.md | %s --cpi 12 --quality lq > pp404.bin\n",
-        PROG_NAME, PROG_NAME, PROG_NAME);
+"  %s README.md | lp -d %s\n"
+"  cat doc.md | %s --cpi 12 --quality lq > %s.bin\n",
+        P->default_charset, PROG_NAME, P->example_printer,
+        PROG_NAME, P->example_printer);
 }
 
 enum {
@@ -1729,15 +1710,15 @@ int main(int argc, char **argv)
     state_t s;
     memset(&s, 0, sizeof s);
     s.out          = stdout;
-    s.body_cpi     = 10;
-    s.body_font    = ESCP_FONT_ROMAN;
-    s.body_quality = ESCP_QUALITY_LQ;
+    s.body_cpi     = P->default_cpi;
+    s.body_font    = P->default_font;
+    s.body_quality = P->default_quality;
     s.body_lpi     = 6;
     s.left_margin  = -1;
     s.right_margin = -1;
     s.page_width   = 0;
     s.at_line_start = 1;
-    s.charset      = "ISO-8859-1";
+    s.charset      = P->default_charset;
     s.conv         = (iconv_t)-1;
 
     s.staging = open_memstream(&s.staging_buf, &s.staging_buf_size);
@@ -1751,7 +1732,7 @@ int main(int argc, char **argv)
     while ((c = getopt_long(argc, argv, "ho:VFi", long_opts, NULL)) != -1) {
         switch (c) {
             case 'h': usage(stdout); return 0;
-            case 'V': printf("%s %s\n", PROG_NAME, PROG_VERSION); return 0;
+            case 'V': printf("%s %s\n", PROG_NAME, P->version); return 0;
             case 'o':
                 if (s.out != stdout) fclose(s.out);
                 s.out = fopen(optarg, "wb");
@@ -1761,23 +1742,25 @@ int main(int argc, char **argv)
             case 'F': s.no_ff   = 1; break;
             case OPT_CPI:
                 s.body_cpi = (int)parse_long(optarg, 10, 20, "--cpi");
-                if (s.body_cpi != 10 && s.body_cpi != 12 && s.body_cpi != 15)
-                    die("--cpi: only 10, 12 or 15 are supported (got %d)", s.body_cpi);
+                if (!P->valid_cpi(s.body_cpi))
+                    die("--cpi: only %s are supported (got %d)", P->cpi_list, s.body_cpi);
                 break;
             case OPT_FONT: {
-                int n = escp_font_from_name(optarg);
+                if (!P->font_from_name)
+                    die("--font: this printer has no selectable fonts");
+                int n = P->font_from_name(optarg);
                 if (n < 0) die("--font: unknown family '%s'", optarg);
                 s.body_font = n;
                 break;
             }
             case OPT_QUALITY: {
-                int q = escp_quality_from_name(optarg);
+                int q = P->quality_from_name(optarg);
                 if (q < 0) die("--quality: expected 'draft' or 'lq', got '%s'", optarg);
                 s.body_quality = q;
                 break;
             }
             case OPT_LPI:
-                s.body_lpi = (int)parse_long(optarg, 1, 360, "--lpi");
+                s.body_lpi = (int)parse_long(optarg, 1, P->max_lpi, "--lpi");
                 break;
             case OPT_LMARGIN:
                 s.left_margin = (int)parse_long(optarg, 0, 255, "--left-margin");
@@ -1831,7 +1814,7 @@ int main(int argc, char **argv)
             if (i > optind) {
                 /* Form-feed between docs goes straight to the file. */
                 flush_word(&s);
-                escp_ff(s.out);
+                P->ff(s.out);
             }
             render_buffer(&s, buf, len);
         }
