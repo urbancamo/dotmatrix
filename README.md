@@ -193,7 +193,8 @@ its CLI option, its table in Appendix C of the
 [LA75 Plus manual](reference/la75plus/manual/appendix-c-dec-ppl2-quick-reference.md)
 and its entry in the
 [PPL2 Programming Reference Manual](reference/la75plus/ppl2-manual/README.md).
-Run `man decpp` / `man decppmd` for the option reference.
+`tests/dec-testpage.sh` prints a page for checking a real printer. Run
+`man decpp` / `man decppmd` for the option reference.
 
 ## License
 

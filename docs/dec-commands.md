@@ -176,17 +176,25 @@ GR in one go (`ESC - A ESC ~` for ISO-8859-1).
 
 ## 10. To confirm on the LA75 Plus
 
-`tests/dec-testpage.sh` (stage 5) will print a page for these:
+`tests/dec-testpage.sh` prints a page that exercises the commands above,
+then a Markdown sample through `decppmd`. Start with the printer in X24E
+mode (the parallel port's default) so the first item is tested too.
+Check these items in particular:
 
-- DECSTR switches back from X24E on the parallel port, and its
-  conditional form feed does not eject a page that is already at top
-  of form.
-- Every `--cpi` and `--expanded` pitch, and that expanded text really is
-  double-width glyphs.
-- DECSLRM after DECSHORP: margins land where expected at each pitch; a
-  5-column margin at 10 cpi rounds to 2 columns (0.4") at 5 cpi.
-- Mid-line DECSHORP (inline code) and how far it rounds the position.
-- Slant, strike-through, double underline and overline.
-- DEC Special Graphics box drawing joins up at 6 lpi, horizontally and
-  vertically; DEC Technical arrows, `≤ ≥ ≠ √ ∑ π` and Greek.
-- ISO 8859-1 in GR prints accented letters (`é` = `E9`).
+| Item                                | What to look for                                                   | Result |
+|-------------------------------------|--------------------------------------------------------------------|--------|
+| DECSTR from X24E                    | The page starts cleanly, with no `[!p` junk; DEC indicator on      |        |
+| DECSTR conditional form feed        | No blank page ejected before the test page                         |        |
+| DECSHORP pitches                    | Every `[---]` bar spans ruler columns 1-20 (2")                    |        |
+| Expanded pitch                      | A..J at 5 cpi are double-width glyphs spanning columns 1-20        |        |
+| Mid-line pitch change               | The `X` sits under ruler column 21                                 |        |
+| DECDEN 2 vs 3                       | Do LQ and NLQ look different?                                      |        |
+| SGR attributes                      | Slant, double underline, strike-through and overline all print     |        |
+| SGR 24 then 4                       | Single underline resumes after the double-underlined word          |        |
+| DEC Special Graphics at 6 lpi       | Box lines join across and down with no gaps                        |        |
+| DECSLRM after DECSHORP              | The 10 and 12 cpi margin lines share a left edge (column 11)       |        |
+| DECSHORP resets margins             | The line without re-sent margins starts at column 1                |        |
+| Heading margin rounding (`decppmd`) | With `--left-margin 5`, H1 starts 0.1" left of body text           |        |
+| DEC Technical via SS3               | Arrows, `≤ ≥ ≠ √ ∑ π` and the Greek line are correct               |        |
+| ISO Latin-1 in GR                   | `é ñ ß ©` and the rest of the Latin-1 line are correct             |        |
+| Colour (`COLOR=1`)                  | SGR 31-36 print in colour with a colour ribbon                     |        |

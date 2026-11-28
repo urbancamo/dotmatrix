@@ -403,6 +403,12 @@ manuals leave to the Programming Supplement or call device-dependent:
 - Optional: SGR colour `31`–`36` with a colour ribbon. If it works,
   colour comes into scope later.
 
+**As built (2026-11-28):** `tests/dec-testpage.sh` rather than a
+Markdown file, because overline, NLQ, mid-page DECSLRM and the X24E
+start need `decpp`. Its last part renders Markdown through
+`decppmd --no-init --no-ff`. The checklist with a Result column is in
+`docs/dec-commands.md` section 10.
+
 ## Risks
 
 - **Margins and pitch changes.** DECSHORP clears margins on every pitch
