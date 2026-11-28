@@ -1,0 +1,13 @@
+# decppmd --no-init --no-ff --cpi 12 < code-elite.md
+42 65 66 6f 72 65 2e                            # 'Before.'
+0d 0a                                           # CR LF
+0d 0a                                           # CR LF
+1b 5b 31 31 77                                  # ESC [11w  DECSHORP 17.1 cpi
+1b 5b 31 22 7a                                  # ESC [1"z  DECDEN draft
+78 20 3d 20 31                                  # 'x = 1'
+0d 0a                                           # CR LF
+1b 5b 32 22 7a                                  # ESC [2"z  DECDEN LQ
+1b 5b 32 77                                     # ESC [2w  DECSHORP 12 cpi
+0d 0a                                           # CR LF
+41 66 74 65 72 2e                               # 'After.'
+0d 0a                                           # CR LF

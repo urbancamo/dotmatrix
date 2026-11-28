@@ -1,0 +1,3 @@
+# decppmd --no-init --no-ff < em-dash.md
+61 20 2d 20 62                                  # 'a - b'
+0d 0a                                           # CR LF

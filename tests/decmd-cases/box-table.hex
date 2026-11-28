@@ -1,0 +1,18 @@
+# decppmd --no-init --no-ff < box-table.md
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+61                                              # 'a'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 20 20 7c 20                                  # '   | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+62                                              # 'b'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+2d 2d 2d 2d 2d 2d 2d                            # '-------'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4f 7d                                        # ESC O}  (0x7d)  SS3 Technical
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+20 7c 20 78                                     # ' | x'
+0d 0a                                           # CR LF

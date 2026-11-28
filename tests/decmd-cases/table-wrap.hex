@@ -1,0 +1,22 @@
+# decppmd --no-init --no-ff < table-wrap.md
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+53 68 6f 72 74                                  # 'Short'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 7c 20                                        # ' | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+54 68 69 73 20 69 73 20 61 20 76 65 72 79 20 6c # 'This is a very long cell that should wrap to multiple lines'
+6f 6e 67 20 63 65 6c 6c 20 74 68 61 74 20 73 68
+6f 75 6c 64 20 77 72 61 70 20 74 6f 20 6d 75 6c
+74 69 70 6c 65 20 6c 69 6e 65 73
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d # '-------------------------------------------------------------------'
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+4f 4b 20 20 20 20 7c 20 47 6f 6f 64             # 'OK    | Good'
+0d 0a                                           # CR LF

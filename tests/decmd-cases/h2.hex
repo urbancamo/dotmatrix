@@ -1,0 +1,7 @@
+# decppmd --no-init --no-ff < h2.md
+1b 5b 35 77                                     # ESC [5w  DECSHORP 5 cpi
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+48 69                                           # 'Hi'
+0d 0a                                           # CR LF
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+1b 5b 31 77                                     # ESC [1w  DECSHORP 10 cpi

@@ -1,0 +1,18 @@
+# decppmd --no-init --no-ff < dec-graphics.md
+1b 4f 7d                                        # ESC O}  (0x7d)  SS3 Technical
+20                                              # ' '
+1b 4e 79                                        # ESC Ny  (0x79)  SS2 Special Graphics
+20                                              # ' '
+1b 4e 7b                                        # ESC N{  (0x7b)  SS2 Special Graphics
+20                                              # ' '
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+20                                              # ' '
+1b 4e 78                                        # ESC Nx  (0x78)  SS2 Special Graphics
+20                                              # ' '
+1b 4e 6e                                        # ESC Nn  (0x6e)  SS2 Special Graphics
+20                                              # ' '
+1b 4f 61                                        # ESC Oa  (0x61)  SS3 Technical
+20                                              # ' '
+1b 4f 53                                        # ESC OS  (0x53)  SS3 Technical
+20 3f                                           # ' ?'
+0d 0a                                           # CR LF

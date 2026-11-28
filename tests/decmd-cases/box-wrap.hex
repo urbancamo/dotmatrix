@@ -1,0 +1,16 @@
+# decppmd --no-init --no-ff --page-width 10 < box-wrap.md
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+0d 0a                                           # CR LF
+1b 4e 6c                                        # ESC Nl  (0x6c)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 71                                        # ESC Nq  (0x71)  SS2 Special Graphics
+1b 4e 6b                                        # ESC Nk  (0x6b)  SS2 Special Graphics
+20 78                                           # ' x'
+0d 0a                                           # CR LF

@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff < quote.md
+1b 5b 33 6d                                     # ESC [3m  SGR italic
+68 65 6c 6c 6f                                  # 'hello'
+0d 0a                                           # CR LF
+1b 5b 32 33 6d                                  # ESC [23m  SGR italic off

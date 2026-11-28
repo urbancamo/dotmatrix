@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff < ol.md
+31 2e 20 61                                     # '1. a'
+0d 0a                                           # CR LF
+32 2e 20 62                                     # '2. b'
+0d 0a                                           # CR LF

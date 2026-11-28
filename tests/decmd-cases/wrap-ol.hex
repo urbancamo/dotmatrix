@@ -1,0 +1,11 @@
+# decppmd --no-init --no-ff --page-width 25 < wrap-ol.md
+31 2e 20 74 68 69 73 20 69 73 20 74 68 65 20 66 # '1. this is the first item'
+69 72 73 74 20 69 74 65 6d
+0d 0a                                           # CR LF
+20 20 20 77 69 74 68 20 71 75 69 74 65 20 61 20 # '   with quite a lot of'
+6c 6f 74 20 6f 66
+0d 0a                                           # CR LF
+20 20 20 74 65 78 74                            # '   text'
+0d 0a                                           # CR LF
+32 2e 20 73 68 6f 72 74 65 72                   # '2. shorter'
+0d 0a                                           # CR LF

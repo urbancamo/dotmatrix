@@ -1,0 +1,105 @@
+# decppmd --no-init --no-ff --page-width 80 < ul-complex.md
+20 2a 20                                        # ' * '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+6d 6f 76 65 73                                  # 'moves'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 6f 6e 20 69 74 73 20 70 6c 61 79 65 72 27 73 # " on its player's turn like any party, but will not cross water and finds"
+20 74 75 72 6e 20 6c 69 6b 65 20 61 6e 79 20 70
+61 72 74 79 2c 20 62 75 74 20 77 69 6c 6c 20 6e
+6f 74 20 63 72 6f 73 73 20 77 61 74 65 72 20 61
+6e 64 20 66 69 6e 64 73
+0d 0a                                           # CR LF
+20 20 20 6e 6f 20 73 65 63 72 65 74 20 64 6f 6f # '   no secret doors (all of them, if the Sorcerer marches with it);'
+72 73 20 28 61 6c 6c 20 6f 66 20 74 68 65 6d 2c
+20 69 66 20 74 68 65 20 53 6f 72 63 65 72 65 72
+20 6d 61 72 63 68 65 73 20 77 69 74 68 20 69 74
+29 3b
+0d 0a                                           # CR LF
+20 2a 20                                        # ' * '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+63 61 6e 6e 6f 74 20 69 6e 74 65 72 61 63 74 20 # "cannot interact with the cave's economy"
+77 69 74 68 20 74 68 65 20 63 61 76 65 27 73 20
+65 63 6f 6e 6f 6d 79
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+3a 20 6e 6f 20 74 72 65 61 73 75 72 65 2c 20 6e # ': no treasure, no chests, no artifacts'
+6f 20 63 68 65 73 74 73 2c 20 6e 6f 20 61 72 74
+69 66 61 63 74 73
+0d 0a                                           # CR LF
+20 20 20 2d 2d 20 61 6e 79 74 68 69 6e 67 20 69 # '   -- anything it stumbles into drops straight back to the floor;'
+74 20 73 74 75 6d 62 6c 65 73 20 69 6e 74 6f 20
+64 72 6f 70 73 20 73 74 72 61 69 67 68 74 20 62
+61 63 6b 20 74 6f 20 74 68 65 20 66 6c 6f 6f 72
+3b
+0d 0a                                           # CR LF
+20 2a 20                                        # ' * '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+63 61 6e 6e 6f 74 20 69 6e 74 65 72 61 63 74 20 # 'cannot interact with strangers'
+77 69 74 68 20 73 74 72 61 6e 67 65 72 73
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+3a 20 74 68 65 79 20 61 72 65 20 69 6e 64 69 66 # ': they are indifferent to the dead and the dead'
+66 65 72 65 6e 74 20 74 6f 20 74 68 65 20 64 65
+61 64 20 61 6e 64 20 74 68 65 20 64 65 61 64
+0d 0a                                           # CR LF
+20 20 20 64 6f 20 6e 6f 74 20 61 74 74 61 63 6b # '   do not attack them -- encounters dissolve back onto the tile, unresolved and'
+20 74 68 65 6d 20 2d 2d 20 65 6e 63 6f 75 6e 74
+65 72 73 20 64 69 73 73 6f 6c 76 65 20 62 61 63
+6b 20 6f 6e 74 6f 20 74 68 65 20 74 69 6c 65 2c
+20 75 6e 72 65 73 6f 6c 76 65 64 20 61 6e 64
+0d 0a                                           # CR LF
+20 20 20 75 6e 74 65 73 74 65 64 3b             # '   untested;'
+0d 0a                                           # CR LF
+20 2a 20                                        # ' * '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+69 73 20 69 6d 6d 75 6e 65 20 74 6f 20 74 68 65 # 'is immune to the hazards that prey on the living'
+20 68 61 7a 61 72 64 73 20 74 68 61 74 20 70 72
+65 79 20 6f 6e 20 74 68 65 20 6c 69 76 69 6e 67
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 2d 2d 20 4d 65 64 75 73 61 2c 20 76 69 70 65 # ' -- Medusa, vipers, Ghouls'
+72 73 2c 20 47 68 6f 75 6c 73
+0d 0a                                           # CR LF
+20 20 20 28 61 6e 64 2c 20 75 6e 64 65 72 20 74 # '   (and, under the kit, Desertion and Quarrel (?)) -- but still falls down Traps'
+68 65 20 6b 69 74 2c 20 44 65 73 65 72 74 69 6f
+6e 20 61 6e 64 20 51 75 61 72 72 65 6c 20 28 3f
+29 29 20 2d 2d 20 62 75 74 20 73 74 69 6c 6c 20
+66 61 6c 6c 73 20 64 6f 77 6e 20 54 72 61 70 73
+0d 0a                                           # CR LF
+20 20 20 61 6e 64 20 43 72 79 70 74 73 20 61 6e # '   and Crypts and still loses artifacts to Harpies (?) (it never holds any, so'
+64 20 73 74 69 6c 6c 20 6c 6f 73 65 73 20 61 72
+74 69 66 61 63 74 73 20 74 6f 20 48 61 72 70 69
+65 73 20 28 3f 29 20 28 69 74 20 6e 65 76 65 72
+20 68 6f 6c 64 73 20 61 6e 79 2c 20 73 6f
+0d 0a                                           # CR LF
+20 20 20 74 68 65 20 6c 61 74 74 65 72 20 69 73 # '   the latter is edge-case);'
+20 65 64 67 65 2d 63 61 73 65 29 3b
+0d 0a                                           # CR LF
+20 2a 20                                        # ' * '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+65 78 69 73 74 73 20 74 6f 20 66 69 67 68 74 20 # 'exists to fight other players'
+6f 74 68 65 72 20 70 6c 61 79 65 72 73
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+3a 20 50 76 50 20 69 73 20 69 74 73 20 6f 6e 6c # ': PvP is its only weapon. It attacks and is'
+79 20 77 65 61 70 6f 6e 2e 20 49 74 20 61 74 74
+61 63 6b 73 20 61 6e 64 20 69 73
+0d 0a                                           # CR LF
+20 20 20 61 74 74 61 63 6b 65 64 20 6e 6f 72 6d # '   attacked normally on physical strength, its casters lending no magic. Killed'
+61 6c 6c 79 20 6f 6e 20 70 68 79 73 69 63 61 6c
+20 73 74 72 65 6e 67 74 68 2c 20 69 74 73 20 63
+61 73 74 65 72 73 20 6c 65 6e 64 69 6e 67 20 6e
+6f 20 6d 61 67 69 63 2e 20 4b 69 6c 6c 65 64
+0d 0a                                           # CR LF
+20 20 20 61 67 61 69 6e 2c 20 69 74 20 69 73 20 # '   again, it is gone for good;'
+67 6f 6e 65 20 66 6f 72 20 67 6f 6f 64 3b
+0d 0a                                           # CR LF
+20 2a 20                                        # ' * '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+69 73 20 61 6e 6e 69 68 69 6c 61 74 65 64 20 74 # 'is annihilated the instant anyone kills the Sorcerer'
+68 65 20 69 6e 73 74 61 6e 74 20 61 6e 79 6f 6e
+65 20 6b 69 6c 6c 73 20 74 68 65 20 53 6f 72 63
+65 72 65 72
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+2c 20 61 6e 64 20 6e 6f 20 6e 65 77 20 7a 6f 6d # ', and no new zombies can'
+62 69 65 73 20 63 61 6e
+0d 0a                                           # CR LF
+20 20 20 72 69 73 65 20 61 66 74 65 72 20 74 68 # '   rise after that.'
+61 74 2e
+0d 0a                                           # CR LF

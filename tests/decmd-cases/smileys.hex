@@ -1,0 +1,4 @@
+# decppmd --no-init --no-ff --smileys < smileys.md
+68 65 6c 6c 6f 20 3a 29 20 3b 29 20 3a 6e 6f 70 # 'hello :) ;) :nope: <3'
+65 3a 20 3c 33
+0d 0a                                           # CR LF

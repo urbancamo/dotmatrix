@@ -1,0 +1,9 @@
+# Arguments decppmd must refuse.
+--lpi 5
+--lpi 7
+--cpi 11
+--cpi 14
+--charset CP437
+--charset CP850
+--charset UTF-8
+--quality hq

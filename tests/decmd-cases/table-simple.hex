@@ -1,0 +1,17 @@
+# decppmd --no-init --no-ff < table-simple.md
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+4e 61 6d 65                                     # 'Name'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 20 7c 20                                     # '  | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+41 67 65                                        # 'Age'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d                # '-----------'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+41 6c 69 63 65 20 7c 20 33 30                   # 'Alice | 30'
+0d 0a                                           # CR LF
+42 6f 62 20 20 20 7c 20 32 35                   # 'Bob   | 25'
+0d 0a                                           # CR LF

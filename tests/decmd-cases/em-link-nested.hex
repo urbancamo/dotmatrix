@@ -1,0 +1,11 @@
+# decppmd --no-init --no-ff < em-link-nested.md
+50 6c 61 69 6e 20                               # 'Plain '
+1b 5b 33 6d                                     # ESC [3m  SGR italic
+65 6d 20 77 69 74 68 20 61 20                   # 'em with a '
+1b 5b 32 31 6d                                  # ESC [21m  SGR double underline
+6c 69 6e 6b                                     # 'link'
+1b 5b 32 34 6d                                  # ESC [24m  SGR underline off
+20 69 6e 73 69 64 65                            # ' inside'
+1b 5b 32 33 6d                                  # ESC [23m  SGR italic off
+20 61 66 74 65 72 2e                            # ' after.'
+0d 0a                                           # CR LF

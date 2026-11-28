@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff --charset ISO-8859-7 < greek-charset.md
+f0 20 e1 20                                     # 'ð á '
+1b 4f 7d                                        # ESC O}  (0x7d)  SS3 Technical
+20 78                                           # ' x'
+0d 0a                                           # CR LF

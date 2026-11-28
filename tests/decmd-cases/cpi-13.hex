@@ -1,0 +1,17 @@
+# decppmd --no-ff --cpi 13 < cpi-13.md
+1b 5b 21 70                                     # ESC [!p  DECSTR
+1b 5b 30 6d                                     # ESC [0m  SGR attrs off
+1b 5b 32 30 6c                                  # ESC [20l  mode 20 reset
+1b 5b 3f 34 30 6c                               # ESC [?40l  mode ?40 reset
+1b 28 42                                        # ESC (B  ASCII -> G0
+0f                                              # SI (LS0)
+1b 2d 41                                        # ESC -A  ISO 8859 A -> G1
+1b 7e                                           # ESC ~  LS1R (G1 -> GR)
+1b 2a 30                                        # ESC *0  Special Graphics -> G2
+1b 2b 3e                                        # ESC +>  Technical -> G3
+1b 5b 32 22 7a                                  # ESC [2"z  DECDEN LQ
+1b 5b 33 77                                     # ESC [3w  DECSHORP 13.2 cpi
+1b 5b 31 7a                                     # ESC [1z  DECVERP 6 lpi
+41 74 20 31 33 2e 32 20 63 70 69 2e             # 'At 13.2 cpi.'
+0d 0a                                           # CR LF
+1b 5b 30 6d                                     # ESC [0m  SGR attrs off

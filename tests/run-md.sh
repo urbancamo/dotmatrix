@@ -119,6 +119,22 @@ else
 fi
 rm -f "$fa" "$fb"
 
+# Optional $CASE_DIR/reject.txt: one set of arguments per line that
+# must be refused (non-zero exit). '#' lines and blank lines are skipped.
+if [ -f "$CASE_DIR/reject.txt" ]; then
+    while IFS= read -r rargs; do
+        case "$rargs" in '' | \#*) continue ;; esac
+        # shellcheck disable=SC2086
+        if "$ESCPMD" $rargs </dev/null >/dev/null 2>&1; then
+            extra_fail=$((extra_fail+1))
+            echo "FAIL  $rargs should be rejected"
+        else
+            PASS=$((PASS+1))
+            echo "PASS  $rargs rejected"
+        fi
+    done < "$CASE_DIR/reject.txt"
+fi
+
 FAIL=$((FAIL + extra_fail))
 
 echo

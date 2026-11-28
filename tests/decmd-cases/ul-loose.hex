@@ -1,0 +1,6 @@
+# decppmd --no-init --no-ff < ul-loose.md
+20 2a 20 61                                     # ' * a'
+0d 0a                                           # CR LF
+0d 0a                                           # CR LF
+20 2a 20 62                                     # ' * b'
+0d 0a                                           # CR LF

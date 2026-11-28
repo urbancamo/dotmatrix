@@ -1,0 +1,4 @@
+# decppmd --no-init --no-ff --page-width 20 < wrap-hr.md
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d # '--------------------'
+2d 2d 2d 2d
+0d 0a                                           # CR LF

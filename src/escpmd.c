@@ -134,9 +134,9 @@ typedef struct {
 
     /* UTF-8 → target-charset conversion */
     iconv_t conv;
-    /* Same conversion without //TRANSLIT, opened only when the backend
-     * has encode_char: tells whether --charset has a character. */
-    iconv_t strict;
+    /* The reverse conversion (charset to UTF-8), opened only when the
+     * backend has encode_char: see charset_has. */
+    iconv_t back;
     /* convert_utf8 output: bytes, and 1 per byte that takes a column. */
     bytebuf_t conv_bytes;
     bytebuf_t conv_mask;
@@ -660,17 +660,31 @@ static long utf8_decode(const unsigned char *p, size_t n)
     return cp;
 }
 
-/* 1 if --charset can encode this UTF-8 character as it is (without
- * transliteration). */
+/* One iconv call on a whole short string, then reset; returns the
+ * output length, or -1 if any of it failed. */
+static long iconv_whole(iconv_t c, const char *in, size_t n, char *out, size_t cap)
+{
+    char *inp = (char *)in, *outp = out;
+    size_t inb = n, outb = cap;
+    size_t r = iconv(c, &inp, &inb, &outp, &outb);
+    iconv(c, NULL, NULL, NULL, NULL);
+    return (r == (size_t)-1 || inb != 0) ? -1 : (long)(outp - out);
+}
+
+/* 1 if --charset has this UTF-8 character itself, rather than a
+ * transliteration of it. Asking iconv is not enough: macOS libiconv
+ * transliterates even without //TRANSLIT (→ to ISO-8859-1 gives "->"
+ * and reports success), and opening a non-transliterating descriptor
+ * for ASCII breaks the //TRANSLIT one. So convert the character and
+ * back, and require it to survive the round trip. */
 static int charset_has(state_t *s, const char *p, size_t n)
 {
-    if (s->strict == (iconv_t)-1) return 1;
-    char buf[16];
-    char *inp = (char *)p, *outp = buf;
-    size_t inb = n, outb = sizeof buf;
-    size_t r = iconv(s->strict, &inp, &inb, &outp, &outb);
-    iconv(s->strict, NULL, NULL, NULL, NULL);   /* reset shift state */
-    return r != (size_t)-1 && inb == 0;
+    if (s->back == (iconv_t)-1) return 1;
+    char fwd[16], rev[16];
+    long k = iconv_whole(s->conv, p, n, fwd, sizeof fwd);
+    if (k <= 0) return 0;
+    long m = iconv_whole(s->back, fwd, (size_t)k, rev, sizeof rev);
+    return m == (long)n && memcmp(rev, p, n) == 0;
 }
 
 static void convert_utf8(state_t *s, const char *in, size_t len)
@@ -1064,10 +1078,10 @@ static void open_iconv(state_t *s)
         die("iconv_open(%s, UTF-8): %s", s->charset, strerror(errno));
 }
 
-static void open_strict_iconv(state_t *s)
+static void open_back_iconv(state_t *s)
 {
-    if (P->encode_char && s->strict == (iconv_t)-1)
-        s->strict = iconv_open(s->charset, "UTF-8");
+    if (P->encode_char && s->back == (iconv_t)-1)
+        s->back = iconv_open("UTF-8", s->charset);
 }
 
 static size_t utf8_seq_len(unsigned char b, size_t available)
@@ -1752,7 +1766,7 @@ static void usage(FILE *fp)
         fprintf(fp,
 "      --font NAME       body font (default roman); see escp(1) --font\n");
     fprintf(fp,
-"      --quality Q       draft|lq (default lq)\n"
+"      --quality Q       %s (default lq)\n"
 "      --lpi N           lines per inch (default 6)\n"
 "      --left-margin N   printer left margin (also used for software wrap)\n"
 "      --right-margin N  printer right margin (also used for software wrap)\n"
@@ -1770,6 +1784,7 @@ static void usage(FILE *fp)
 "Examples:\n"
 "  %s README.md | lp -d %s\n"
 "  cat doc.md | %s --cpi 12 --quality lq > %s.bin\n",
+        P->quality_help ? P->quality_help : "draft|lq",
         P->default_charset, PROG_NAME, P->example_printer,
         PROG_NAME, P->example_printer);
 }
@@ -1821,7 +1836,7 @@ int main(int argc, char **argv)
     s.at_line_start = 1;
     s.charset      = P->default_charset;
     s.conv         = (iconv_t)-1;
-    s.strict       = (iconv_t)-1;
+    s.back         = (iconv_t)-1;
 
     s.staging = open_memstream(&s.staging_buf, &s.staging_buf_size);
     if (!s.staging) die("open_memstream: %s", strerror(errno));
@@ -1857,7 +1872,8 @@ int main(int argc, char **argv)
             }
             case OPT_QUALITY: {
                 int q = P->quality_from_name(optarg);
-                if (q < 0) die("--quality: expected 'draft' or 'lq', got '%s'", optarg);
+                if (q < 0) die("--quality: expected %s, got '%s'",
+                               P->quality_help ? P->quality_help : "'draft' or 'lq'", optarg);
                 s.body_quality = q;
                 break;
             }
@@ -1906,7 +1922,11 @@ int main(int argc, char **argv)
         s.page_width = P->columns_at(s.body_cpi);
 
     open_iconv(&s);
-    open_strict_iconv(&s);
+    open_back_iconv(&s);
+    if (P->setup) {
+        md_body_t body = body_of(&s);
+        P->setup(&body);
+    }
 
     int files = argc - optind;
     if (files == 0) {
@@ -1933,7 +1953,7 @@ int main(int argc, char **argv)
     flush_word(&s);
 
     if (s.conv != (iconv_t)-1) iconv_close(s.conv);
-    if (s.strict != (iconv_t)-1) iconv_close(s.strict);
+    if (s.back != (iconv_t)-1) iconv_close(s.back);
     bb_free(&s.conv_bytes);
     bb_free(&s.conv_mask);
     fclose(s.staging);

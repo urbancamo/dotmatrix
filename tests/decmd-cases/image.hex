@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff < image.md
+1b 5b 33 6d                                     # ESC [3m  SGR italic
+61 6c 74                                        # 'alt'
+1b 5b 32 33 6d                                  # ESC [23m  SGR italic off
+0d 0a                                           # CR LF

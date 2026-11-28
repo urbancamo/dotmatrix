@@ -41,6 +41,7 @@ typedef struct {
     const char *summary;          /* help: what the output stream is */
     const char *cpi_help;         /* help: e.g. "10|12|15" */
     const char *cpi_list;         /* errors: e.g. "10, 12 or 15" */
+    const char *quality_help;     /* optional: e.g. "draft|lq|nlq"; NULL: "draft|lq" */
     const char *default_charset;
     const char *example_printer;  /* help examples: lp -d NAME */
     const char *newline;          /* line ending: "\n" or "\r\n" */
@@ -65,6 +66,11 @@ typedef struct {
     int (*valid_charset)(const char *name);
 
     /* ----- document framing ----- */
+    /* Optional: called once with the body style before anything is
+     * rendered, even with --no-init (which skips the prologue). For
+     * backends that keep state such as the current pitch. Emits
+     * nothing. */
+    void (*setup)(const md_body_t *body);
     void (*prologue)(FILE *out, const md_body_t *body);
     void (*reset)(FILE *out);
     void (*ff)(FILE *out);

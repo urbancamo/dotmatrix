@@ -1,0 +1,7 @@
+# decppmd --no-init --no-ff < codeblock.md
+1b 5b 31 31 77                                  # ESC [11w  DECSHORP 17.1 cpi
+1b 5b 31 22 7a                                  # ESC [1"z  DECDEN draft
+66 6f 6f                                        # 'foo'
+0d 0a                                           # CR LF
+1b 5b 32 22 7a                                  # ESC [2"z  DECDEN LQ
+1b 5b 31 77                                     # ESC [1w  DECSHORP 10 cpi

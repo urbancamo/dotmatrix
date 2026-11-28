@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff < link.md
+1b 5b 32 31 6d                                  # ESC [21m  SGR double underline
+65 78                                           # 'ex'
+1b 5b 32 34 6d                                  # ESC [24m  SGR underline off
+0d 0a                                           # CR LF

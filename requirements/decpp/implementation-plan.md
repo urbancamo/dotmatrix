@@ -353,6 +353,28 @@ Then run the byte-identity check for `escpmd` and `ibmppmd`.
     character (e.g. `☃`) still goes through iconv's fallback.
 - Run under `make test` with `NL=0d0a`.
 
+**As built (2026-11-28)**, differences from the above:
+
+- `reset` is `CSI 0 m`, not DECSTR. DECSTR's conditional form feed
+  would eject the page after `--no-ff`.
+- Two more optional hooks: `setup(body)`, called even with `--no-init`
+  so the backend knows the body pitch and margins; and `quality_help`
+  for `draft|lq|nlq` in help and errors.
+- `condensed` (code) is 17.1 cpi, or the body pitch if that is
+  narrower. Inside double width it becomes the expanded 8.55 cpi.
+- `link` off is SGR 24, which also ends single underline, so the backend
+  re-sends SGR 4 when a link closes inside underlined text (H3).
+- Margins re-scaled to a pitch round down: a 5-column margin at 10 cpi
+  is 2 columns at 5 cpi (0.4" instead of 0.5"). Check on the test page.
+- Charset membership for `encode_char` is a round trip through iconv
+  and back. macOS libiconv transliterates even without `//TRANSLIT`, and
+  opening a non-transliterating ASCII descriptor breaks the `//TRANSLIT`
+  one.
+- `tests/decmd-cases/`: the `ibmmd-cases` inputs (bar `charset-850` and
+  `param-0a`) plus 14 PPL2 cases; `reject.txt` lists refused arguments.
+  With control sequences stripped, 47 of the 51 shared cases print the
+  same text as `ibmppmd`; the other 4 differ only by charset (é, §).
+
 ### Stage 4: docs and install
 
 - `docs/dec-commands.md`: command table with App. C / RM citations, plus

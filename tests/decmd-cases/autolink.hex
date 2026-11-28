@@ -1,0 +1,6 @@
+# decppmd --no-init --no-ff < autolink.md
+1b 5b 32 31 6d                                  # ESC [21m  SGR double underline
+68 74 74 70 73 3a 2f 2f 65 78 61 6d 70 6c 65 2e # 'https://example.org'
+6f 72 67
+1b 5b 32 34 6d                                  # ESC [24m  SGR underline off
+0d 0a                                           # CR LF

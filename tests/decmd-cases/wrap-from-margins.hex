@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff --left-margin 0 --right-margin 14 < wrap-from-margins.md
+61 61 61 61 20 62 62 62 62 20 63 63 63 63       # 'aaaa bbbb cccc'
+0d 0a                                           # CR LF
+64 64 64 64 20 65 65 65 65                      # 'dddd eeee'
+0d 0a                                           # CR LF

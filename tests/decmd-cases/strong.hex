@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff < strong.md
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+68 69                                           # 'hi'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF

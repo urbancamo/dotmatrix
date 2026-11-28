@@ -1,0 +1,11 @@
+# decppmd --no-init --no-ff --page-width 12 < wrap-bold-span.md
+61 61 61 61 61 20                               # 'aaaaa '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+62 62 62 62 62                                  # 'bbbbb'
+0d 0a                                           # CR LF
+63 63 63 63 63 63                               # 'cccccc'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 64 64 64 64 64                               # ' ddddd'
+0d 0a                                           # CR LF
+65 65 65 65 65 65                               # 'eeeeee'
+0d 0a                                           # CR LF

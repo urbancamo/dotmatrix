@@ -1,0 +1,12 @@
+# decppmd --no-init --no-ff < link-in-h3.md
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+1b 5b 34 6d                                     # ESC [4m  SGR underline
+53 65 65 20                                     # 'See '
+1b 5b 32 31 6d                                  # ESC [21m  SGR double underline
+74 68 65 20 67 75 69 64 65                      # 'the guide'
+1b 5b 32 34 6d                                  # ESC [24m  SGR underline off
+1b 5b 34 6d                                     # ESC [4m  SGR underline
+20 6e 6f 77                                     # ' now'
+0d 0a                                           # CR LF
+1b 5b 32 34 6d                                  # ESC [24m  SGR underline off
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off

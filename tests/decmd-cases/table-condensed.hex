@@ -1,0 +1,39 @@
+# decppmd --no-init --no-ff < table-condensed.md
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+43 6f 6c 75 6d 6e 20 4f 6e 65                   # 'Column One'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 7c 20                                        # ' | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+43 6f 6c 75 6d 6e 20 54 77 6f                   # 'Column Two'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 7c 20                                        # ' | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+43 6f 6c 75 6d 6e 20 54 68 72 65 65             # 'Column Three'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 7c 20                                        # ' | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+43 6f 6c 75 6d 6e 20 46 6f 75 72                # 'Column Four'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 7c 20                                        # ' | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+43 6f 6c 75 6d 6e 20 46 69 76 65                # 'Column Five'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 7c 20                                        # ' | '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+43 6f 6c 75 6d 6e 20 53 69 78                   # 'Column Six'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d # '-------------------------------------------------------------------------------'
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+44 61 74 61 20 31 20 20 20 20 20 7c 20 44 61 74 # 'Data 1     | Data 2     | Data 3       | Data 4      | Data 5      | Data 6'
+61 20 32 20 20 20 20 20 7c 20 44 61 74 61 20 33
+20 20 20 20 20 20 20 7c 20 44 61 74 61 20 34 20
+20 20 20 20 20 7c 20 44 61 74 61 20 35 20 20 20
+20 20 20 7c 20 44 61 74 61 20 36
+0d 0a                                           # CR LF

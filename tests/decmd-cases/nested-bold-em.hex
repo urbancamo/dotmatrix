@@ -1,0 +1,9 @@
+# decppmd --no-init --no-ff < nested-bold-em.md
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+62 6f 6c 64 20                                  # 'bold '
+1b 5b 33 6d                                     # ESC [3m  SGR italic
+61 6e 64 20 69 74 61 6c 69 63                   # 'and italic'
+1b 5b 32 33 6d                                  # ESC [23m  SGR italic off
+20 65 6e 64                                     # ' end'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF

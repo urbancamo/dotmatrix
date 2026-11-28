@@ -1,0 +1,3 @@
+# decppmd --no-init --no-ff < latin1-e9.md
+43 61 66 e9 2c 20 6e 61 ef 76 65 2e             # 'Café, naïve.'
+0d 0a                                           # CR LF

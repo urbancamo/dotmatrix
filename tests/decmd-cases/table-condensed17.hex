@@ -1,0 +1,45 @@
+# decppmd --no-init --no-ff < table-condensed17.md
+1b 5b 39 77                                     # ESC [9w  DECSHORP 15 cpi
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+41                                              # 'A'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 # '                       | '
+20 20 20 20 20 20 20 7c 20
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+42                                              # 'B'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 # '                       | '
+20 20 20 20 20 20 20 7c 20
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+43                                              # 'C'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 # '                       | '
+20 20 20 20 20 20 20 7c 20
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+44                                              # 'D'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 # '                       | '
+20 20 20 20 20 20 20 7c 20
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+45                                              # 'E'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d # '---------------------------------------------------------------------------------------------------------------'
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+0d 0a                                           # CR LF
+61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 # 'aaaaaaaaaaaaaaaaaaaaaaa | bbbbbbbbbbbbbbbbbbbbbbb | ccccccccccccccccccccccc | ddddddddddddddddddddddd | eeeeeee'
+61 61 61 61 61 61 61 20 7c 20 62 62 62 62 62 62
+62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62
+62 20 7c 20 63 63 63 63 63 63 63 63 63 63 63 63
+63 63 63 63 63 63 63 63 63 63 63 20 7c 20 64 64
+64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
+64 64 64 64 64 20 7c 20 65 65 65 65 65 65 65
+0d 0a                                           # CR LF
+1b 5b 31 77                                     # ESC [1w  DECSHORP 10 cpi
