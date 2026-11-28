@@ -18,12 +18,14 @@ STD        = -std=c99
 CPPFLAGS  ?=
 LDFLAGS   ?=
 
-# iconv(3) is in libc on glibc Linux but a separate library on
-# macOS/FreeBSD/NetBSD/OpenBSD. The default below works on the BSDs
-# and macOS; on a glibc-only Linux system that doesn't ship libiconv,
-# pass ICONV_LIBS="" on the make command line:
-#     make ICONV_LIBS=""
-ICONV_LIBS ?= -liconv
+# iconv(3) is in libc on Linux (glibc and musl) but a separate library on
+# macOS/FreeBSD/NetBSD/OpenBSD, so link -liconv everywhere except Linux.
+# Make has no portable way to run uname (macOS's GNU make 3.81 lacks !=,
+# BSD make lacks $(shell)), so the link command's shell does it through
+# this command substitution. Override it on the command line if needed:
+#     make ICONV_LIBS=""          # iconv in libc
+#     make ICONV_LIBS=-liconv     # e.g. GNU libiconv on Linux
+ICONV_LIBS ?= `test "$$(uname -s)" = Linux || echo -liconv`
 
 PREFIX    ?= /usr/local
 BINPREFIX ?= $(PREFIX)/bin
