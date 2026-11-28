@@ -119,18 +119,18 @@ The value of each set-up feature is changed by moving through the list of featur
 
 | Number | Feature | Value | Meaning |
 |---|---|---|---|
-| Generic 10 | Error Beep 2 |  |  |
+| Generic 10 | Error Beep <sup>2</sup> |  |  |
 |  |  | **1** | One Beep * |
 |  |  | **2** | Three Beeps |
 |  |  | **3** | Continuous |
 |  |  | **4** | Off |
 | Generic 11 | Typestyle |  |  |
 |  |  | **1** | Internal * |
-|  |  | **2** | Cartridge 3 |
-| Generic 12 | Input Buffer Size 4 |  |  |
+|  |  | **2** | Cartridge <sup>3</sup> |
+| Generic 12 | Input Buffer Size <sup>4</sup> |  |  |
 |  |  | **1** | 8 K * |
 |  |  | **2** | 32 K - No DLL Capability |
-| Generic 13 | Disconnect on Fault5 |  |  |
+| Generic 13 | Disconnect on Fault<sup>5</sup> |  |  |
 |  |  | **1** | No action * |
 |  |  | **2** | Drop DTR |
 
@@ -203,8 +203,8 @@ The value of each set-up feature is changed by moving through the list of featur
 |  |  |  | **24** | VT100 |  |
 |  |  |  | **25** | W.P. Legal |  |
 |  |  |  | **26** | User Preference<br>character set |  |
-|  |  |  | **27** | SPECIAL 1 |  |
-|  |  |  | **28** | *Cartridge character*<br>*sets labelled with (External)* 2 |  |
+|  |  |  | **27** | SPECIAL <sup>1</sup> |  |
+|  |  |  | **28** | *Cartridge character*<br>*sets labelled with (External)* <sup>2</sup> |  |
 |  |  |  | **29** |  | . . . |
 
 <sup>1</sup> The SPECIAL character set is reserved for future use. <sup>2</sup> The cartridge character sets are listed if a font cartridge with additional DEC character sets is installed.
@@ -226,7 +226,7 @@ The value of each set-up feature is changed by moving through the list of featur
 |  |  | **8** | ISO Latin 5 supp. |  |
 |  |  | **9** | ISO Latin-Greek supp. |  |
 |  |  | **10** | SPECIAL 1 |  |
-|  |  | **11** | *Cartridge character sets*<br>*labelled with (External)* 2 |  |
+|  |  | **11** | *Cartridge character sets*<br>*labelled with (External)* <sup>2</sup> |  |
 |  |  | **12** |  | . . . |
 | DEC 4 | Printer ID |  |  |  |
 |  |  | **1** | LA50 |  |
@@ -251,7 +251,7 @@ The value of each set-up feature is changed by moving through the list of featur
 | DEC 7 | Auto CR on LF |  |  |
 |  |  | **1** | Selected |
 |  |  | **2** | Not Selected * |
-| DEC 8 | Disconnect on EOT 3 |  |  |
+| DEC 8 | Disconnect on EOT <sup>3</sup> |  |  |
 |  |  | **1** | Selected |
 |  |  | **2** | Not Selected * |
 | DEC 9 | Initialization Message |  |  |
@@ -296,7 +296,7 @@ The value of each set-up feature is changed by moving through the list of featur
 |  |  | **7** | Canada-French (Code Page 863) |  |
 |  |  | **8** | German GS (Code Page 190) |  |
 |  |  | **9** | Turkish (Code Page 857) |  |
-|  |  | **10** | *Cartridge character sets*<br>*labelled with (External)* 1 |  |
+|  |  | **10** | *Cartridge character sets*<br>*labelled with (External)* <sup>1</sup> |  |
 |  |  | **11** |  | . . . |
 | X24 6 | Emphasized (Bold) |  |  |  |
 |  |  | **1** | Selected |  |

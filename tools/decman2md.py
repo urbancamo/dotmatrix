@@ -1,14 +1,52 @@
 #!/usr/bin/env python3
-"""Convert DEC's LA75 Plus Companion Printer Installation and User Guide
-(LA75EUG1.pdf) into hyperlinked Markdown: one file per chapter/appendix,
-an index, figures rendered as PNG, cross-references turned into links.
+"""Convert a 1990s DEC printer manual PDF into hyperlinked Markdown:
+one file per chapter/appendix, a linked contents page, figures rendered
+as PNG, and Section/Chapter/Appendix/Table/Figure references (plus, for
+command references, command mnemonics) turned into links.
 
-Usage: la75md.py INPUT.pdf OUTDIR
+Usage: decman2md.py --profile la75|ppl2 INPUT.pdf OUTDIR
+
+Profiles:
+  la75  LA75 Plus Companion Printer Installation and User Guide (LA75EUG1.pdf)
+  ppl2  DEC PPL2 Programming Reference Manual (PPLV2PMB.PDF)
 """
-import os, re, sys, collections
+import argparse, os, re, sys, collections
 import fitz
 
-SRC, OUT = sys.argv[1], sys.argv[2]
+PROFILES = {
+    'la75': {
+        'title': 'LA75 Plus Companion Printer: Installation and User Guide',
+        'about': 'Digital Equipment Corporation, first printing July 1991.',
+        'heading_font': 'AvantGarde-Demi',
+        'first_body': 10,         # Preface; earlier pages are the printed Contents
+        'header_y': 0,            # no running headers
+        'steps': True,            # bold numbered installation steps
+        'code_blocks': False,
+        'commands': False,
+        'stop_at': None,
+        'page_example': 'd-3',
+    },
+    'ppl2': {
+        'title': 'Digital ANSI-Compliant Printing Protocol Level 2 Programming Reference Manual',
+        'about': 'Digital Equipment Corporation, order number EK-PPLV2-PM (DEC PPL2).',
+        'heading_font': 'Helvetica-Bold',
+        'first_body': 11,
+        'header_y': 190,          # running header (entry name) at y=176
+        'steps': False,
+        'code_blocks': True,      # Format sections: Courier laid out in columns
+        'commands': True,         # Command Dictionary entries: "DECSHORP — ..."
+        'stop_at': 'Index',
+        'page_example': '7-45',
+    },
+}
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--profile', choices=PROFILES, required=True)
+ap.add_argument('src'); ap.add_argument('out')
+args = ap.parse_args()
+P = PROFILES[args.profile]
+SRC, OUT = args.src, args.out
+PDF_NAME = os.path.basename(SRC)
 IMG = os.path.join(OUT, 'images')
 os.makedirs(IMG, exist_ok=True)
 doc = fitz.open(SRC)
@@ -31,7 +69,12 @@ class Seg:
         self.spans = [s for s in line['spans'] if s['text'].strip() or s['text'] == ' ']
         s = line['spans'][0]
         self.font, self.size = s['font'], round(s['size'])
-        self.raw = clean(''.join(s['text'] for s in line['spans'])).strip()
+        main = max(sp['size'] for sp in line['spans'])
+        # superscript footnote markers: small digits inside a larger line
+        base = max(line['spans'], key=lambda sp: sp['size'])['bbox'][1]
+        self.sup = lambda sp: (sp['size'] < 0.85 * main and sp['text'].strip().isdigit()
+                               and sp is not line['spans'][0] and sp['bbox'][1] < base - 0.5)
+        self.raw = clean(''.join(sp['text'] for sp in line['spans'] if not self.sup(sp))).strip()
 
     def md(self):
         """Markdown with bold/italic/code for this segment's spans."""
@@ -54,6 +97,8 @@ class Seg:
             out.append(lead + core + trail)
             buf = ''
         for s in self.spans:
+            if self.sup(s):
+                flush(); out.append(f'<sup>{s["text"].strip()}</sup>'); continue
             st = style(s)
             if st != cur and s['text'].strip():
                 flush(); cur = st
@@ -106,24 +151,28 @@ def figures_of(page):
 # ---------------------------------------------------------------- pass 1: events
 
 PAGE_H = doc[0].rect.height
-FIRST_BODY = 10            # Preface; pages 5-9 are the printed Contents
+FIRST_BODY = P['first_body']
 events = []                # (page_no, kind, data)
 
 def label_of(rows):
     for r in rows:
         if r[0].y0 > PAGE_H - 80:
             for s in r:
-                if re.fullmatch(r'[0-9A-D]+–[0-9]+|[ivx]+', s.raw): return s.raw
+                m = re.search(r'(?:^|\s)([0-9A-D]+–[0-9]+|[ivx]+)$', s.raw)
+                if m: return m.group(1)
     return None
 
 fig_count = collections.Counter()
 for pno in range(FIRST_BODY - 1, len(doc)):
     page = doc[pno]
     rows = rows_of(page)
+    if P['stop_at'] and any(r[0].size == 20 and ' '.join(s.raw for s in r) == P['stop_at'] for r in rows):
+        break
     label = label_of(rows)
     events.append((pno + 1, 'page', label))
     figs, bullets = figures_of(page)
-    rows = [r for r in rows if r[0].y0 < PAGE_H - 80]          # drop footer
+    rows = [r for r in rows if r[0].y0 < PAGE_H - 80          # drop footer
+            and not (r[0].y0 < P['header_y'] and r[0].size == 11)]   # running header
     def is_label_row(r):
         return all(len(s.raw) <= 3 for s in r)
     grown = True
@@ -167,6 +216,7 @@ for pno in range(FIRST_BODY - 1, len(doc)):
 
 CHAPTERS = []   # [title, slug, filename, blocks]
 anchors = {}    # anchor id -> filename
+commands = {}   # mnemonic -> anchor id of its first Command Dictionary entry
 
 def new_file(num, title):
     if num is None:
@@ -185,7 +235,7 @@ def anchor(aid):
     anchors[aid] = CHAPTERS[-1]['file'] if CHAPTERS else None
     emit(f'<a id="{aid}"></a>')
 
-def is_demi(s, size): return s.font.startswith('AvantGarde-Demi') and s.size == size
+def is_demi(s, size): return s.font.startswith(P['heading_font']) and s.size == size
 
 para, para_x, last_y = [], None, None
 list_mode = None          # None | 'ol' | 'ul'
@@ -265,9 +315,26 @@ def flush_table():
         emit()
     table = None
 
+code = []                 # pending preformatted lines
+
+def mono(row):
+    """Lay a row of Courier segments out in columns, as printed."""
+    line = ''
+    for s in row:
+        col = max(0, round((s.x0 - 96) / (0.6 * max(s.size, 9))))
+        if line and col <= len(line): col = len(line) + 1
+        line = line.ljust(col) + s.raw
+    return line.rstrip()
+
+def flush_code():
+    global code
+    if code:
+        emit('```'); [emit(l) for l in code]; emit('```'); emit()
+    code = []
+
 def end_blocks():
     global list_mode
-    flush_para(); flush_table(); list_mode = None
+    flush_para(); flush_code(); flush_table(); list_mode = None
 
 i = 0
 while i < len(events):
@@ -307,7 +374,7 @@ while i < len(events):
     if not CHAPTERS: continue
 
     # captions
-    m = re.match(r'(Table|Figure) ([0-9A-D]–\d+)( \(Cont\.\))?', text_all)
+    m = re.match(r'(Table|Figure) ([0-9A-D]–\d+|\d+)( \(Cont\.\))?', text_all)
     if is_demi(first, 10) and m:
         end_blocks()
         title = text_all[m.end():].strip()
@@ -322,7 +389,7 @@ while i < len(events):
         cont = bool(m.group(3))
         if not cont: anchor(cid)
         label = f'{m.group(1)} {m.group(2)}{m.group(3) or ""}'
-        emit(f'**{label}: {title}** ([PDF page {page_label}](../LA75EUG1.pdf#page={pno}))'); emit()
+        emit(f'**{label}: {title}** ([PDF page {page_label}](../{PDF_NAME}#page={pno}))'); emit()
         caption = (m.group(1), cid, f'{label}: {title}')
         if m.group(1) == 'Table':
             table = {'rows': []}
@@ -334,11 +401,22 @@ while i < len(events):
     if is_demi(first, 14) or is_demi(first, 12) or (is_demi(first, 10) and num):
         end_blocks()
         level = {14: '##', 12: '###', 10: '####'}[first.size]
+        inline = re.match(r'((?:\d+|[A-D])(?:\.\d+)+) ', text_all)
         if num:
             anchor('s-' + slug(first.raw))
             heading = first.raw + ' ' + ' '.join(s.raw for s in row[1:])
+        elif inline:
+            anchor('s-' + slug(inline.group(1)))
+            heading = text_all
         else:
             heading = text_all
+        cm = P['commands'] and level == '##' and re.match(r'([A-Z][A-Z0-9*/]+)\b[^—]*—', heading)
+        if cm:
+            aid = 'cmd-' + slug(cm.group(1))
+            n = 2
+            while aid in anchors: aid = f'cmd-{slug(cm.group(1))}-{n}'; n += 1
+            anchor(aid)
+            commands.setdefault(cm.group(1), aid)
         emit(f'{level} {heading}'); emit()
         last_y = first.y0
         continue
@@ -350,8 +428,11 @@ while i < len(events):
             continue
         if first.size <= 8 and re.match(r'\d', first.raw):
             flush_table()
+        tx0 = min((s.x0 for r in table['rows'] for s in r), default=first.x0) if table else 0
+        prose = (len(row) == 1 and first.x1 - first.x0 > 300 and first.x0 < tx0 + 20
+                 and not first.font.startswith(P['heading_font']))
         if table is None: pass
-        elif gap > 40 and table['rows']:
+        elif (gap > 40 or prose) and table['rows']:
             flush_table()
         else:
             table['rows'].append(row); last_y = first.y0
@@ -363,13 +444,24 @@ while i < len(events):
         continue
 
     # numbered / lettered steps
-    if is_demi(first, 10) and re.fullmatch(r'\d+|[A-Z]', first.raw) and len(row) > 1:
+    if P['steps'] and is_demi(first, 10) and re.fullmatch(r'\d+|[A-Z]', first.raw) and len(row) > 1:
         flush_para(); flush_table()
         list_mode = 'ol'
         marker = first.raw + '.'
         para = [marker + ' ' + ' '.join(s.md() for s in row[1:])]
         para_x = row[1].x0; last_y = first.y0
         continue
+
+    # Format blocks: rows made of whole Courier segments
+    if P['code_blocks'] and all(sp['font'].startswith('Courier') for sp in first.spans) \
+            and (len(row) > 1 or first.x0 > 100):
+        flush_para(); code.append(mono(row)); last_y = first.y0
+        continue
+    flush_code()
+    # "•" printed as text
+    if first.raw == '•' and len(row) > 1:
+        bullet, row = True, row[1:]
+        first = row[0]
 
     # body text
     x = first.x0
@@ -416,6 +508,17 @@ def link_refs(text, here):
     pat = r'\b(Section|Chapter|Appendix|Table|Figure)\s+(\d+(?:\.\d+)+|\d+|[A-D](?:\.\d+)*|[0-9A-D]–\d+)\b'
     for k in range(0, len(parts), 2):
         parts[k] = re.sub(pat, repl, parts[k])
+    if commands:
+        seen = {current_cmd}
+        def crepl(m):
+            mn = m.group(1)
+            if mn in seen or mn not in commands: return mn
+            seen.add(mn)
+            fn = anchors[commands[mn]]
+            return f'[{mn}]({"" if fn == here else fn}#{commands[mn]})'
+        parts = re.split(r'(`[^`]*`|\[[^\]]*\]\([^)]*\))', ''.join(parts))
+        for k in range(0, len(parts), 2):
+            parts[k] = re.sub(r'(?<![\w-])(' + CMD_RE + r')(?![\w-])', crepl, parts[k])
     return ''.join(parts)
 
 # ---------------------------------------------------------------- write files
@@ -434,13 +537,20 @@ def heading_of(ch):
     if not n: return ch['title']
     return (f'{n} ' if n.isdigit() else f'Appendix {n}: ') + ch['title']
 
+CMD_RE = '|'.join(sorted(map(re.escape, commands), key=len, reverse=True)) or '(?!)'
+current_cmd = None
 toc = []
 for idx, ch in enumerate(CHAPTERS):
     lines, out = ch['out'], []
+    in_code = False
     # drop duplicated consecutive paragraphs
     for l in lines:
-        if l and out and len(out) >= 2 and out[-2] == l: continue
-        out.append(link_refs(l, ch['file']))
+        if l and out and len(out) >= 2 and out[-2] == l and not in_code: continue
+        if l == '```': in_code = not in_code
+        hm = re.match(r'## ([A-Z][A-Z0-9*/]+)\b[^—]*—', l)
+        if hm: current_cmd = hm.group(1)
+        elif l.startswith('# '): current_cmd = None
+        out.append(l if in_code or l == '```' else link_refs(l, ch['file']))
     body = '\n'.join(out)
     body = re.sub(r'\n{3,}', '\n\n', body).strip() + '\n'
     body = re.sub(r'\*\* \*\*', ' ', body)
@@ -448,24 +558,28 @@ for idx, ch in enumerate(CHAPTERS):
     with open(os.path.join(OUT, ch['file']), 'w') as f:
         f.write(nav(idx) + '\n\n' + body + '\n---\n\n' + nav(idx) + '\n')
     toc.append(f'- [{heading_of(ch)}]({ch["file"]})')
+    prev = ''
     for l in lines:
         m = re.match(r'(##|###) (.*)', l)
-        if m:
+        if m and not (P['commands'] and m.group(1) == '###' and not re.match(r'[\dA-D]', m.group(2))):
             depth = '  ' if m.group(1) == '##' else '    '
-            sm = re.match(r'(\d+(?:\.\d+)+|[A-D](?:\.\d+)+) ', m.group(2))
-            target = ch['file'] + ('#s-' + slug(sm.group(1)) if sm else '#' + slug(m.group(2)))
-            toc.append(f'{depth}- [{m.group(2)}]({target})')
+            am = re.match(r'<a id="((?:s|cmd)-[^"]+)"></a>$', prev)
+            frag = am.group(1) if am else re.sub(r'[^a-z0-9 -]', '', m.group(2).lower()).replace(' ', '-')
+            toc.append(f'{depth}- [{m.group(2)}]({ch["file"]}#{frag})')
+        if l: prev = l
 
 with open(os.path.join(OUT, 'README.md'), 'w') as f:
-    f.write("""# LA75 Plus Companion Printer: Installation and User Guide
+    ex = P['page_example']
+    f.write(f"""# {P['title']}
 
-Digital Equipment Corporation, first printing July 1991.
-Converted to Markdown from [LA75EUG1.pdf](../LA75EUG1.pdf) by
-[`tools/la75md.py`](../../../tools/la75md.py); check the PDF when exact layout matters. Figures
-and the character-set code tables are images cropped from the PDF.
+{P['about']}
+Converted to Markdown from [{PDF_NAME}](../{PDF_NAME}) by
+[`tools/decman2md.py`](../../../tools/decman2md.py) (profile `{args.profile}`);
+check the PDF when exact layout matters. Figures and the character-set
+code tables are images cropped from the PDF.
 
-Links of the form `#page-d-3` jump to the start of printed page D-3,
-so page references from other documents still work.
+Links of the form `#page-{ex}` jump to the start of printed page
+{ex.upper()}, so page references from other documents still work.
 
 ## Contents
 

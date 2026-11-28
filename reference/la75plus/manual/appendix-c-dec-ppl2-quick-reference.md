@@ -70,8 +70,8 @@ The following conventions are used in the command listings:
 |  |  |  |  |
 |---|---|---|---|
 | DECSLPP | Set Lines per Physical Page | `CSI Pn t` | Pn = number of lines per page |
-| DECSLRM | Set Left and Right Margins | `CSI Pn1 ; Pn2 s` `CSI Pn1 ; Pn2 " s` | Pn1 = left margin Pn2 = right margin Pn14 = origin |
-| DECHPWA | Set Page Width Alignment |  | Pn24 = paper width |
+| DECSLRM | Set Left and Right Margins | `CSI Pn1 ; Pn2 s` `CSI Pn1 ; Pn2 " s` | Pn1 = left margin Pn2 = right margin Pn1<sup>4</sup> = origin |
+| DECHPWA | Set Page Width Alignment |  | Pn2<sup>4</sup> = paper width |
 | DECSTBM | Set Top and Bottom Margins | `CSI Pn1 ; Pn2 r` | Pn1 = top margin Pn2 = bottom margin |
 
 <sup>4</sup> Units are 1/12 inch.
@@ -91,7 +91,7 @@ The following conventions are used in the command listings:
 |  |  |  |  |  |
 |---|---|---|---|---|
 | DECSHORP | Set Horizontal Pitch | `CSI Ps w` | Ps = 0: Determined by current font<br>Ps = 1: 10<br>CPI<br>Ps = 2: 12 CPI<br>Ps = 3: 13.2 CPI<br>Ps = 4: 16.5 CPI<br>Ps = 5: 5 CPI<br>Ps = 6: 6 CPI<br>Ps = 7: 6.6 CPI | Ps = 8: 8.25 CPI<br>Ps = 9: 15 CPI<br>Ps = 11: 17.1 CPI<br>Ps = 12: 8.55 CPI<br>Ps = 13: 18 CPI<br>Ps = 14: 9 CPI<br>Ps = 15: 10 CPI |
-| DECVERP | Set Vertical Pitch | `CSI Ps z` | Ps = 0: Determined by current font<br>Ps = 1: 6 LPI<br>Ps = 2: 8 LPI<br>Ps = 3: 12 LPI<br>Ps = 4: 2 LPI<br>Ps = 5: 3 LPI<br>Ps = 6: 4 LPI<br>Ps = 21: 4 LPcm1<br>Ps = 22: 2 LPcm<br>Ps = 23: 1 LPcm<br>Ps = 11–16 and 31–33: same as 1–6 and 21–23 |  |
+| DECVERP | Set Vertical Pitch | `CSI Ps z` | Ps = 0: Determined by current font<br>Ps = 1: 6 LPI<br>Ps = 2: 8 LPI<br>Ps = 3: 12 LPI<br>Ps = 4: 2 LPI<br>Ps = 5: 3 LPI<br>Ps = 6: 4 LPI<br>Ps = 21: 4 LPcm<sup>1</sup><br>Ps = 22: 2 LPcm<br>Ps = 23: 1 LPcm<br>Ps = 11–16 and 31–33: same as 1–6 and 21–23 |  |
 | LNM | Line Feed/New Line Mode | `CSI 20 h` `CSI 20 l` | LF acts as New Line<br>LF acts as line feed |  |
 
 <sup>1</sup> LPcm = Lines per centimeter
@@ -250,16 +250,16 @@ DECAUPSS
 | Character Set | I2 F Designator Characters | Code |
 |---|---|---|
 | **94-Character Sets** |  |  |
-| British1 | A | 4/1 |
+| British<sup>1</sup> | A | 4/1 |
 | ASCII | B | 4/2 |
-| DEC Dutch1 | 4 | 3/4 |
-| DEC Finnish1 | 5 | 3/5 |
-| French1 | R | 5/2 |
-| DEC French-Canadian1 | 9 | 3/9 |
-| German1 | K | 4/11 |
+| DEC Dutch<sup>1</sup> | 4 | 3/4 |
+| DEC Finnish<sup>1</sup> | 5 | 3/5 |
+| French<sup>1</sup> | R | 5/2 |
+| DEC French-Canadian<sup>1</sup> | 9 | 3/9 |
+| German<sup>1</sup> | K | 4/11 |
 | DEC Hebrew Supplemental | "4 | 2/2, 3/4 |
 | DEC 7-Bit Hebrew | %= | 2/5, 3/13 |
-| ISO Italian1 | Y | 5/9 |
+| ISO Italian<sup>1</sup> | Y | 5/9 |
 
 <sup>1</sup> Those character sets are National Replacement Character (NRC) sets, see Table C–12.
 
@@ -271,26 +271,26 @@ DECAUPSS
 |---|---|---|
 | Legal | %4 | 2/5, 3/4 |
 | JIS Katakana | I | 4/9 |
-| JIS Roman1 | J | 4/10 |
-| DEC Norwegian/Danish1 | 6 | 3/6 |
-| ISO Spanish1 | Z | 5/10 |
-| DEC Swedish1 | 7 | 3/7 |
-| DEC Swiss1 | = | 3/13 |
-| Norwegian/Danish1 | ' | 6/0 |
+| JIS Roman<sup>1</sup> | J | 4/10 |
+| DEC Norwegian/Danish<sup>1</sup> | 6 | 3/6 |
+| ISO Spanish<sup>1</sup> | Z | 5/10 |
+| DEC Swedish<sup>1</sup> | 7 | 3/7 |
+| DEC Swiss<sup>1</sup> | = | 3/13 |
+| Norwegian/Danish<sup>1</sup> | ' | 6/0 |
 | DEC Supplemental | %5 | 2/5, 3/5 |
 | DEC Technical | > | 3/14 |
 | DEC Special Graphics | 0 | 3/0 |
-| DEC Portuguese1 | %6 | 2/5, 3/6 |
+| DEC Portuguese<sup>1</sup> | %6 | 2/5, 3/6 |
 | 7-Bit Turkish | %2 | 2/5, 3/2 |
 | DEC 8-Bit Turkish Supplemental | %0 | 2/5, 3/0 |
 | DEC 8-Bit Greek Supplemental | "? | 2/2, 3/15 |
-| User Preference Supplemental | < | 3/122 |
+| User Preference Supplemental | < | 3/12<sup>2</sup> |
 | **96-Character Sets** |  |  |
 | ISO Latin-1 Supplemental | A | 4/1 |
-| ISO Latin-2 Supplemental3 | B | 4/2 |
+| ISO Latin-2 Supplemental<sup>3</sup> | B | 4/2 |
 | ISO Latin-Greek Supplemental | F | 4/6 |
 | ISO Latin-Hebrew Supplemental | H | 4/8 |
-| ISO Latin/Cyrillic Supplemental3 | L | 4/12 |
+| ISO Latin/Cyrillic Supplemental<sup>3</sup> | L | 4/12 |
 | ISO Latin-5 Supplemental | M | 4/13 |
 
 <sup>1</sup> Those character sets are National Replacement Character (NRC) sets, see Table C–12.

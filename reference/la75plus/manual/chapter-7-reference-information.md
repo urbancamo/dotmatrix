@@ -146,13 +146,17 @@ Quality Mode - 6.4 LwAd, 54 LpAm Quiet Mode - 6.3 LwAd 53 LpAm
 
 <a id="page-7-7"></a>
 
+| Feature | Range |
+|---|---|
+| **Dimensions:** | Width= 400 mm (15.7"),<br>Depth = 290 mm (11.4"),<br>Height = 120 mm (4.8"),<br>Height with Auto Sheet Feeder = 400 mm (15.7") |
+| **Weight:** | 16 pounds (7,5 kg) |
+| **Power Requirements:** | 100 V @ 1.6 Amps, 50/60 Hz, 50 W<br>120 V @ 1.6 Amps, 50/60 Hz, 50 W<br>220 V @ 1.0 Amps, 50/60 Hz, 50 W<br>240 V @ 1.0 Amps, 50/60 Hz, 50 W |
+
+Exact values on noise levels for specific configurations are available from your Digital representative.
+
 <a id="page-7-8"></a>
 
-|  | Feature | Range |
-|---|---|---|
-|  | **Dimensions:**<br>**Weight:**<br>**Power Requirements:** | Width= 400 mm (15.7"),<br>Depth = 290 mm (11.4"),<br>Height = 120 mm (4.8"),<br>Height with Auto Sheet Feeder = 400 mm (15.7") 16 pounds (7,5 kg)<br>100 V @ 1.6 Amps, 50/60 Hz, 50 W<br>120 V @ 1.6 Amps, 50/60 Hz, 50 W<br>220 V @ 1.0 Amps, 50/60 Hz, 50 W<br>240 V @ 1.0 Amps, 50/60 Hz, 50 W |
-| Exact values on noise levels for specific configurations are available from your Digital |  |  |
-| representative. | **Paper Specifications** |  |
+**Paper Specifications**
 
 <a id="page-7-9"></a>
 
@@ -201,22 +205,22 @@ Quality Mode - 6.4 LwAd, 54 LpAm Quiet Mode - 6.3 LwAd 53 LpAm
 | **Interface/System Cable and Adapters** |  |  |
 | **Connector Type** |  | **Adapter and Cable** |
 | **25-Pin Male** |  |  |
-| VAXstation 3200/3500 |  | H8571-A and BC16E1 |
-| VT100 Series |  | H8571-A and BC16E1 |
-| DECserver 200/MC (DSRVB-AA) |  | H8571-A and BC16E1 |
-| CCITT V.24/CCITT V.28 |  | H8571-A and BC16E1 |
+| VAXstation 3200/3500 |  | H8571-A and BC16E<sup>1</sup> |
+| VT100 Series |  | H8571-A and BC16E<sup>1</sup> |
+| DECserver 200/MC (DSRVB-AA) |  | H8571-A and BC16E<sup>1</sup> |
+| CCITT V.24/CCITT V.28 |  | H8571-A and BC16E<sup>1</sup> |
 
 **9-Pin Male**
 
-VT200-Series H8571-B and BC16E1 DECmate H8571-B and BC16E1 Pro-Series H8571-B and BC16E1 VAXstation 2000 H8571-B and BC16E1
+VT200-Series H8571-B and BC16E<sup>1</sup> DECmate H8571-B and BC16E<sup>1</sup> Pro-Series H8571-B and BC16E<sup>1</sup> VAXstation 2000 H8571-B and BC16E<sup>1</sup>
 
 **DEC423 Serial**
 
-VAXmate BC16E1 MicroVAX 2000 BC16E1 DECserver 200/DL (DSRVB-BA) BC16E1 VT300-Series BC16E1 CPU DEC423 ports BC16E1 VT 420 BC16E1
+VAXmate BC16E<sup>1</sup> MicroVAX 2000 BC16E<sup>1</sup> DECserver 200/DL (DSRVB-BA) BC16E<sup>1</sup> VT300-Series BC16E<sup>1</sup> CPU DEC423 ports BC16E<sup>1</sup> VT 420 BC16E<sup>1</sup>
 
 **25-Pin Female**
 
-Rainbow H8571-D and BC16E1
+Rainbow H8571-D and BC16E<sup>1</sup>
 
 <sup>1</sup> The BC16E cable is included with the LA75 Plus printer. If the BC16E cable is listed on its own, no adapter is required.
 

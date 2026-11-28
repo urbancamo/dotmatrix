@@ -147,7 +147,7 @@ The following conventions are used in the command listings:
 <a id="table-d-6"></a>
 **Table D–6: Print-Mode Priority Chart** ([PDF page D–6](../LA75EUG1.pdf#page=146))
 
-| Print-Mode Combinations | Resulting Mode1 |
+| Print-Mode Combinations | Resulting Mode<sup>1</sup> |
 |---|---|
 | Compressed, 12 cpi | 12 cpi |
 | Compressed, 12 cpi, LQ | 12 cpi, LQ |
@@ -179,14 +179,14 @@ The following conventions are used in the command listings:
 | `ESC [ g n1 n2 v1 ... vn` | High Resolution Graphics First parameter v1 is for Mode |
 
 <a id="table-d-8"></a>
-**Table D–8: Alternate Graphics Mode (AGM)1** ([PDF page D–7](../LA75EUG1.pdf#page=147))
+**Table D–8: Alternate Graphics Mode (AGM)** ([PDF page D–7](../LA75EUG1.pdf#page=147))
 
 | Escape Sequence | Description |
 |---|---|
-| `ESC 3 Pn` | Graphics Line spacing (AGM)1, 180/Pn lines per inch |
-| `ESC A Pn` | Set Text Line spacing (AGM)1, 60/Pn lines per inch |
-| `ESC J Pn` | Graphics Variable Line spacing (AGM)1<br>180/Pn lines per inch |
-| `ESC * Mode n1 n2 v1 ... vn` | Select Graphics Mode (AGM)1<br>60/Pn lines per inch |
+| `ESC 3 Pn` | Graphics Line spacing (AGM)<sup>1</sup>, 180/Pn lines per inch |
+| `ESC A Pn` | Set Text Line spacing (AGM)<sup>1</sup>, 60/Pn lines per inch |
+| `ESC J Pn` | Graphics Variable Line spacing (AGM)<sup>1</sup><br>180/Pn lines per inch |
+| `ESC * Mode n1 n2 v1 ... vn` | Select Graphics Mode (AGM)<sup>1</sup><br>60/Pn lines per inch |
 
 <sup>1</sup> Alternate Graphics Mode is set by Set-up.
 
@@ -195,10 +195,10 @@ The following conventions are used in the command listings:
 
 | Escape Sequence | Description |
 |---|---|
-| `ESC 6` | Select Character Set 2 (or B) 3 |
-| `ESC 7` | Select Character Set 1 (or A) 2 |
-| `ESC` n `n1 n2 v1 ... vn` | Select All Character Set 1 |
-| `ESC ^` | Print Single Character from All Character Set 1 |
+| `ESC 6` | Select Character Set 2 (or B) <sup>3</sup> |
+| `ESC 7` | Select Character Set 1 (or A) <sup>2</sup> |
+| `ESC` n `n1 n2 v1 ... vn` | Select All Character Set <sup>1</sup> |
+| `ESC ^` | Print Single Character from All Character Set <sup>1</sup> |
 
 <sup>1</sup> All Character Sets charts are given starting from Figure D–1.
 

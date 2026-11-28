@@ -72,7 +72,7 @@ Before installing the LA75 Plus, spend a little time familiarizing yourself with
 | 10. | Parallel Port |
 | 11. | Serial Port |
 | 12. | Power Cord Socket |
-| 13. | Platen Knob1 |
+| 13. | Platen Knob<sup>1</sup> |
 
 <sup>1</sup> Only turn the platen knob to manually clear a paper jam.
 
@@ -213,7 +213,7 @@ You should connect to the parallel port, and select the IBM Proprinter X24E driv
 
 1. Turn the power switch to 0 (off).
 
-2. Plug the interface cable 1 into the back of the printer.
+2. Plug the interface cable <sup>1</sup> into the back of the printer.
 
 ![Figure on page 1–17](images/page-031-1.png)
 
@@ -221,7 +221,7 @@ You should connect to the parallel port, and select the IBM Proprinter X24E driv
 
 <a id="page-1-18"></a>
 
-3. Plug the other end of the interface cable directly into your host computer. If you use an adapter,1 first plug the interface cable into the appropriate
+3. Plug the other end of the interface cable directly into your host computer. If you use an adapter,<sup>1</sup> first plug the interface cable into the appropriate
 
    adapter, and then to your host computer or video terminal (with printer port).
 
@@ -247,7 +247,7 @@ If your computer does not require printer set-up, you can print a file as follow
 
 2. Turn the power switch on the LA75 Plus to 1 (on). The printer is ready to print.
 
-3. Make sure there is paper in the printer, and that you have advanced the paper (by pressing the FF switch) to the print position. **Do NOT turn the platen knob to manually advance the paper.** 1
+3. Make sure there is paper in the printer, and that you have advanced the paper (by pressing the FF switch) to the print position. **Do NOT turn the platen knob to manually advance the paper.** <sup>1</sup>
 
 4. Follow the instructions in your computer system's documentation on printing a file.
 

@@ -2,11 +2,12 @@
 
 Digital Equipment Corporation, first printing July 1991.
 Converted to Markdown from [LA75EUG1.pdf](../LA75EUG1.pdf) by
-[`tools/la75md.py`](../../../tools/la75md.py); check the PDF when exact layout matters. Figures
-and the character-set code tables are images cropped from the PDF.
+[`tools/decman2md.py`](../../../tools/decman2md.py) (profile `la75`);
+check the PDF when exact layout matters. Figures and the character-set
+code tables are images cropped from the PDF.
 
-Links of the form `#page-d-3` jump to the start of printed page D-3,
-so page references from other documents still work.
+Links of the form `#page-d-3` jump to the start of printed page
+D-3, so page references from other documents still work.
 
 ## Contents
 

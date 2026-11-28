@@ -60,7 +60,7 @@ There are three ways to load paper for the LA75 Plus which are illustrated in th
 
 - Load pinfeed paper from the back of the printer (Factory default).
 
-- Hand feed single sheets 1 from the back of the printer.
+- Hand feed single sheets <sup>1</sup> from the back of the printer.
 
 - Load pinfeed paper through the printer's bottom slot.
 
@@ -87,7 +87,7 @@ Table 3–1 illustrates Digital's recommendations on using the three methods.
 
 **Loading Methods**
 
-Diagram A illustrates the Rear Pinfeed Loading method, Diagram B the Single-sheet Loading method,1. and Diagram C the Bottom Pinfeed Loading method. The three methods are discussed respectively in [Section 3.2.1](#s-3-2-1), [Section 3.2.2](#s-3-2-2) and [Section 3.2.4](#s-3-2-4) later in this chapter.
+Diagram A illustrates the Rear Pinfeed Loading method, Diagram B the Single-sheet Loading method,<sup>1</sup>. and Diagram C the Bottom Pinfeed Loading method. The three methods are discussed respectively in [Section 3.2.1](#s-3-2-1), [Section 3.2.2](#s-3-2-2) and [Section 3.2.4](#s-3-2-4) later in this chapter.
 
 ![Figure on page 3–6](images/page-044-1.png)
 
@@ -202,7 +202,7 @@ Document on Demand works in the same way as Viewing the Last Printed Line. Two m
 
   Press the Ready switch to move the paper perforation on to the tear blade. Tear off the paper. Press the Ready switch again to move the paper back to its previous position (the first printable line).
 
-**Note:** To use Document on Demand correctly, make sure that the value of the printer's form length matches the physical paper size. 1.
+**Note:** To use Document on Demand correctly, make sure that the value of the printer's form length matches the physical paper size. <sup>1</sup>.
 
 1 For selecting form length (Generic Feature 2 in Set-up mode), see [Section 7.5](chapter-7-reference-information.md#s-7-5) in [Chapter 7](chapter-7-reference-information.md)
 
