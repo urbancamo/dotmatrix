@@ -295,13 +295,18 @@ The four changes listed above, plus three optional hooks for Tier 1
 
 - `strike(out, on)` for `MD_SPAN_DEL`. NULL means underline, as now.
 - `link(out, on)` for `MD_SPAN_A`. NULL means underline, as now.
-- `encode_char(out, codepoint, body)` for each non-ASCII code point,
-  **before** iconv.
-  - The backend returns 1 if it emitted the character itself, or 0 to
-    let iconv (`//TRANSLIT`) handle it.
-  - The renderer counts a handled character as **one visible column**,
-    however many bytes it took. That needs a small change to its width
-    accounting, which today counts the bytes iconv produces.
+- `encode_char(codepoint, buf)`, called for each non-ASCII code point
+  that `--charset` **cannot** encode, before iconv would transliterate
+  it.
+  - The renderer decides membership itself, with a second iconv opened
+    without `//TRANSLIT`, so the backend needs no charset knowledge.
+  - The backend writes up to 8 bytes to `buf` and returns the count, or
+    returns 0 to let iconv handle it. All but the last byte are
+    zero-width (e.g. `ESC N`); the last is the printed byte.
+  - Done: all four conversion sites (body text, code, table measuring
+    and table wrapping) go through one `convert_utf8`, which returns the
+    bytes plus a per-byte column mask. Wrapping and padding count
+    columns from the mask, not bytes.
 
 Then run the byte-identity check for `escpmd` and `ibmppmd`.
 
@@ -324,11 +329,11 @@ Then run the byte-identity check for `escpmd` and `ibmppmd`.
   - `double_width` = DECSHORP at half the current pitch (+ DECSLRM);
   - `double_height` = NULL; `font` = NULL;
   - `strike` = SGR `9`/`29`; `link` = SGR `21`/`24` (double underline);
-  - `encode_char`: if the code point is in the output charset, return 0
-    (iconv handles it). Otherwise look it up in two static tables, from
+  - `encode_char`: look the code point up in two static tables, from
     Unicode to a DEC Special Graphics or DEC Technical byte (RM Appendix
-    A.3, A.4), and emit `ESC N` or `ESC O` + that byte. Return 0 if it
-    isn't in either table.
+    A.3, A.4), and write `ESC N` or `ESC O` + that byte. Return 0 if it
+    isn't in either table. (The renderer only asks about characters the
+    output charset lacks.)
   - `reset` = DECSTR; `ff` = FF.
 
   The backend keeps the current pitch and the body margins in columns,

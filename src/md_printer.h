@@ -7,6 +7,11 @@
  *
  *     escpmd   <- md_escp.c   (Epson ESC/P 2, via escp_codes)
  *     ibmppmd  <- md_ibm.c    (IBM Proprinter X24E, via ibm_codes)
+ *     decppmd  <- md_dec.c    (DEC PPL2, via dec_codes)
+ *
+ * Hooks marked "optional" may be NULL; the comment on each says what
+ * the renderer does instead. Leaving them all NULL gives exactly the
+ * output the renderer produced before they existed.
  *
  * All emitters write to a caller-supplied FILE * (the renderer's
  * staging stream), so the renderer can route the bytes through its
@@ -51,6 +56,13 @@ typedef struct {
     int (*valid_cpi)(int cpi);
     int (*font_from_name)(const char *name);     /* NULL: no --font */
     int (*quality_from_name)(const char *name);
+    /* Optional: line spacings the printer supports, and how to list
+     * them in errors ("2, 3, 4, 6, 8 or 12"). NULL: any 1..max_lpi. */
+    int (*valid_lpi)(int lpi);
+    const char *lpi_list;
+    /* Optional: 1 if --charset NAME can be used. NULL: anything
+     * iconv accepts. */
+    int (*valid_charset)(const char *name);
 
     /* ----- document framing ----- */
     void (*prologue)(FILE *out, const md_body_t *body);
@@ -62,12 +74,26 @@ typedef struct {
     void (*italic)(FILE *out, int on);   /* NULL: renderer uses underline */
     void (*underline)(FILE *out, int on);
     void (*double_width)(FILE *out, int on);
-    void (*double_height)(FILE *out, int on);
+    void (*double_height)(FILE *out, int on); /* optional: NULL skips it */
     void (*font)(FILE *out, int font);   /* NULL: printer has no fonts */
     void (*quality)(FILE *out, int quality);
     void (*cpi)(FILE *out, int cpi);
     /* Condensed on/off. Off must leave the printer at body->cpi. */
     void (*condensed)(FILE *out, int on, const md_body_t *body);
+    /* Optional: ~~strike-through~~. NULL: underline. */
+    void (*strike)(FILE *out, int on);
+    /* Optional: link text. NULL: underline. */
+    void (*link)(FILE *out, int on);
+
+    /* ----- characters ----- */
+    /* Optional: print a character the output charset lacks. Called for
+     * each non-ASCII code point that --charset cannot encode, before
+     * iconv's transliteration. Writes at most 8 bytes to buf and returns
+     * how many, or 0 to let iconv handle it. The bytes must print as
+     * ONE column: all but the last are zero-width (e.g. a single shift)
+     * and the last is the printed byte. None may be 0x00 or 0x20.
+     * NULL: iconv handles every character. */
+    int (*encode_char)(long codepoint, unsigned char *buf);
 
     /* ----- page geometry ----- */
     /* Printable columns at the given pitch when no --page-width is set. */

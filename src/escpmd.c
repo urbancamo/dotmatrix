@@ -69,6 +69,18 @@ static void bb_append(bytebuf_t *b, const unsigned char *src, size_t n)
 
 static void bb_free(bytebuf_t *b) { free(b->buf); b->buf = NULL; b->len = b->cap = 0; }
 
+/* Append n copies of byte v. */
+static void bb_fill(bytebuf_t *b, unsigned char v, size_t n)
+{
+    unsigned char chunk[64];
+    memset(chunk, v, sizeof chunk);
+    while (n > 0) {
+        size_t k = n < sizeof chunk ? n : sizeof chunk;
+        bb_append(b, chunk, k);
+        n -= k;
+    }
+}
+
 typedef struct {
     int is_ordered;
     int counter;
@@ -122,6 +134,12 @@ typedef struct {
 
     /* UTF-8 → target-charset conversion */
     iconv_t conv;
+    /* Same conversion without //TRANSLIT, opened only when the backend
+     * has encode_char: tells whether --charset has a character. */
+    iconv_t strict;
+    /* convert_utf8 output: bytes, and 1 per byte that takes a column. */
+    bytebuf_t conv_bytes;
+    bytebuf_t conv_mask;
 
     /* Staging memstream: the printer backend writes here, we drain to the
      * line buffer immediately afterwards so it can route invisible
@@ -138,6 +156,8 @@ typedef struct {
     int  condensed_depth;
     int  double_width_depth;
     int  double_height_depth;
+    int  strike_depth;
+    int  link_depth;
     int  draft_depth;
 
     /* block state */
@@ -218,7 +238,7 @@ static long parse_long(const char *s, long lo, long hi, const char *name)
  * write_indent     -- emit the current continuation indent to s->out.
  * flush_word       -- emit pending_space + word_buf, wrapping if needed.
  * out_invisible    -- ESC sequence or other zero-column bytes.
- * out_visible_run  -- one or more printable bytes that form word content.
+ * out_word_bytes   -- word content: bytes plus how many columns they take.
  * out_force_visible-- printable bytes that are structural (bullet, HR,
  *                     indent prefix) and should NOT participate in
  *                     word-wrap or be relocated.
@@ -285,23 +305,32 @@ static void out_invisible(state_t *s, const unsigned char *bytes, size_t n)
     }
 }
 
-static void out_visible_run(state_t *s, const unsigned char *bytes, size_t n)
+/* Word content of n bytes, of which `visible` take a column each (the
+ * rest are zero-width parts of a backend-encoded character). */
+static void out_word_bytes(state_t *s, const unsigned char *bytes, size_t n,
+                           size_t visible)
 {
     if (n == 0) return;
     bb_append(&s->word_buf, bytes, n);
-    s->word_visible += cols(s, n);
+    s->word_visible += cols(s, visible);
     s->at_line_start = 0;
 }
 
-static void out_force_visible(state_t *s, const unsigned char *bytes, size_t n)
+static void out_force_cols(state_t *s, const unsigned char *bytes, size_t n,
+                           size_t visible)
 {
     if (n == 0) return;
     /* Structural prefix — flush any in-progress word, then emit and
      * count columns directly. */
     flush_word(s);
     raw_out_bytes(s, bytes, n);
-    s->column += cols(s, n);
+    s->column += cols(s, visible);
     s->at_line_start = 0;
+}
+
+static void out_force_visible(state_t *s, const unsigned char *bytes, size_t n)
+{
+    out_force_cols(s, bytes, n, n);
 }
 
 static void add_space(state_t *s)
@@ -362,8 +391,32 @@ static void push_underline(state_t *s)   { if (s->underline_depth++ == 0)    { P
 static void pop_underline(state_t *s)    { if (--s->underline_depth == 0)    { P->underline(s->staging, 0); drain_staging(s); } }
 static void push_double_width(state_t *s)  { if (s->double_width_depth++  == 0) { P->double_width(s->staging, 1);  drain_staging(s); } }
 static void pop_double_width(state_t *s)   { if (--s->double_width_depth  == 0) { P->double_width(s->staging, 0);  drain_staging(s); } }
-static void push_double_height(state_t *s) { if (s->double_height_depth++ == 0) { P->double_height(s->staging, 1); drain_staging(s); } }
-static void pop_double_height(state_t *s)  { if (--s->double_height_depth == 0) { P->double_height(s->staging, 0); drain_staging(s); } }
+/* Printers that cannot change character height (PPL2) skip it. */
+static void push_double_height(state_t *s) { if (P->double_height && s->double_height_depth++ == 0) { P->double_height(s->staging, 1); drain_staging(s); } }
+static void pop_double_height(state_t *s)  { if (P->double_height && --s->double_height_depth == 0) { P->double_height(s->staging, 0); drain_staging(s); } }
+
+/* Strike-through and link text fall back to underline, sharing its
+ * depth (like italic) so nested spans stay balanced. */
+static void push_strike(state_t *s)
+{
+    if (!P->strike) { push_underline(s); return; }
+    if (s->strike_depth++ == 0) { P->strike(s->staging, 1); drain_staging(s); }
+}
+static void pop_strike(state_t *s)
+{
+    if (!P->strike) { pop_underline(s); return; }
+    if (--s->strike_depth == 0) { P->strike(s->staging, 0); drain_staging(s); }
+}
+static void push_link(state_t *s)
+{
+    if (!P->link) { push_underline(s); return; }
+    if (s->link_depth++ == 0) { P->link(s->staging, 1); drain_staging(s); }
+}
+static void pop_link(state_t *s)
+{
+    if (!P->link) { pop_underline(s); return; }
+    if (--s->link_depth == 0) { P->link(s->staging, 0); drain_staging(s); }
+}
 
 /* Printers without italic (the X24E) underline instead. Sharing the
  * underline depth keeps nested italic + link spans balanced. */
@@ -530,36 +583,114 @@ static table_cell_t *table_get_cell(table_buffer_t *tbl, int row, int col)
 /* Forward declaration for utf8_seq_len (defined later in iconv section). */
 static size_t utf8_seq_len(unsigned char b, size_t available);
 
-/* Measure visible width of UTF-8 text after conversion to target charset. */
-static int measure_text_width(state_t *s, const char *utf8, size_t utf8_len)
+/* ----- UTF-8 to output bytes -----
+ *
+ * convert_utf8 turns UTF-8 into the bytes the printer gets, in
+ * s->conv_bytes, and fills s->conv_mask with one byte per output byte:
+ * 1 if it takes a column, 0 if it is a zero-width part of a character
+ * the backend encoded itself (encode_char). Every caller counts columns
+ * from the mask, never from the byte count. */
+
+/* Bulk iconv of one run; '?' stands in for anything iconv rejects. */
+static void iconv_append(state_t *s, const char *in, size_t len)
 {
-    if (utf8_len == 0) return 0;
-
-    unsigned char outbuf[4096];
-    char *inp = (char *)utf8;
-    size_t inb = utf8_len;
-    int total = 0;
-
+    unsigned char buf[4096];
+    char *inp = (char *)in;
+    size_t inb = len;
     while (inb > 0) {
-        char *outp = (char *)outbuf;
-        size_t outb = sizeof outbuf;
+        char *outp = (char *)buf;
+        size_t outb = sizeof buf;
         size_t r = iconv(s->conv, &inp, &inb, &outp, &outb);
-        size_t produced = (size_t)(outp - (char *)outbuf);
-        total += (int)produced;
-
+        size_t produced = (size_t)(outp - (char *)buf);
+        bb_append(&s->conv_bytes, buf, produced);
+        bb_fill(&s->conv_mask, 1, produced);
         if (r == (size_t)-1) {
             if (errno == E2BIG) continue;
             if (errno == EILSEQ || errno == EINVAL) {
                 size_t skip = utf8_seq_len((unsigned char)*inp, inb);
                 inp += skip;
                 inb -= skip;
-                total++;  /* replacement '?' */
+                bb_append(&s->conv_bytes, (const unsigned char *)"?", 1);
+                bb_fill(&s->conv_mask, 1, 1);
                 continue;
             }
-            break;
+            die("iconv: %s", strerror(errno));
         }
     }
-    return total;
+}
+
+/* Code point of the n-byte UTF-8 sequence at p, or -1 if malformed. */
+static long utf8_decode(const unsigned char *p, size_t n)
+{
+    long cp;
+    if      (n == 2 && (p[0] & 0xE0) == 0xC0) cp = p[0] & 0x1F;
+    else if (n == 3 && (p[0] & 0xF0) == 0xE0) cp = p[0] & 0x0F;
+    else if (n == 4 && (p[0] & 0xF8) == 0xF0) cp = p[0] & 0x07;
+    else return -1;
+    for (size_t i = 1; i < n; i++) {
+        if ((p[i] & 0xC0) != 0x80) return -1;
+        cp = (cp << 6) | (p[i] & 0x3F);
+    }
+    return cp;
+}
+
+/* 1 if --charset can encode this UTF-8 character as it is (without
+ * transliteration). */
+static int charset_has(state_t *s, const char *p, size_t n)
+{
+    if (s->strict == (iconv_t)-1) return 1;
+    char buf[16];
+    char *inp = (char *)p, *outp = buf;
+    size_t inb = n, outb = sizeof buf;
+    size_t r = iconv(s->strict, &inp, &inb, &outp, &outb);
+    iconv(s->strict, NULL, NULL, NULL, NULL);   /* reset shift state */
+    return r != (size_t)-1 && inb == 0;
+}
+
+static void convert_utf8(state_t *s, const char *in, size_t len)
+{
+    bb_reset(&s->conv_bytes);
+    bb_reset(&s->conv_mask);
+    if (!P->encode_char) { iconv_append(s, in, len); return; }
+
+    /* Characters the charset has go to iconv in runs; for each one it
+     * lacks, the backend may print it itself before iconv would
+     * transliterate it. */
+    size_t i = 0, run = 0;
+    while (i < len) {
+        const unsigned char *p = (const unsigned char *)in + i;
+        if (*p < 0x80) { i++; continue; }
+        size_t n = utf8_seq_len(*p, len - i);
+        unsigned char glyph[8];
+        int k = 0;
+        if (!charset_has(s, in + i, n))
+            k = P->encode_char(utf8_decode(p, n), glyph);
+        if (k > 0) {
+            iconv_append(s, in + run, i - run);
+            bb_append(&s->conv_bytes, glyph, (size_t)k);
+            bb_fill(&s->conv_mask, 0, (size_t)k - 1);
+            bb_fill(&s->conv_mask, 1, 1);
+            run = i + n;
+        }
+        i += n;
+    }
+    iconv_append(s, in + run, len - run);
+}
+
+/* Columns taken by mask[from..to). */
+static int mask_cols(const bytebuf_t *mask, size_t from, size_t to)
+{
+    int n = 0;
+    for (size_t i = from; i < to; i++) n += mask->buf[i];
+    return n;
+}
+
+/* Measure visible width of UTF-8 text after conversion to target charset. */
+static int measure_text_width(state_t *s, const char *utf8, size_t utf8_len)
+{
+    if (utf8_len == 0) return 0;
+    convert_utf8(s, utf8, utf8_len);
+    return mask_cols(&s->conv_mask, 0, s->conv_mask.len);
 }
 
 /* Measure width of each column across all rows. */
@@ -599,65 +730,42 @@ static int calculate_table_width(int num_cols, const int *col_widths)
 /* Structure to hold wrapped lines for a cell. */
 typedef struct {
     char **lines;
+    int *widths;      /* columns each line takes */
     int num_lines;
     int capacity;
 } wrapped_cell_t;
 
-/* Split text into lines at word boundaries, each line ≤ max_width. */
+/* Split text into lines at word boundaries, each line ≤ max_width
+ * columns. */
 static void wrap_text_to_lines(state_t *s, const char *utf8, size_t utf8_len,
                                 int max_width, wrapped_cell_t *out)
 {
-    if (utf8_len == 0) {
-        out->lines = NULL;
-        out->num_lines = 0;
-        out->capacity = 0;
-        return;
-    }
-
-    /* Convert to target charset first. */
-    unsigned char converted[4096];
-    char *inp = (char *)utf8;
-    size_t inb = utf8_len;
-    size_t converted_len = 0;
-
-    while (inb > 0 && converted_len < sizeof converted - 1) {
-        char *outp = (char *)(converted + converted_len);
-        size_t outb = sizeof converted - converted_len;
-        size_t r = iconv(s->conv, &inp, &inb, &outp, &outb);
-        converted_len = (size_t)(outp - (char *)converted);
-        if (r == (size_t)-1) {
-            if (errno == E2BIG) break;
-            if (errno == EILSEQ || errno == EINVAL) {
-                size_t skip = utf8_seq_len((unsigned char)*inp, inb);
-                inp += skip;
-                inb -= skip;
-                if (converted_len < sizeof converted - 1) {
-                    converted[converted_len++] = '?';
-                }
-                continue;
-            }
-            break;
-        }
-    }
-    converted[converted_len] = '\0';
-
-    /* Wrap the converted text into lines. */
     out->lines = NULL;
+    out->widths = NULL;
     out->num_lines = 0;
     out->capacity = 0;
 
+    convert_utf8(s, utf8, utf8_len);
+    const unsigned char *converted = s->conv_bytes.buf;
+    const unsigned char *mask = s->conv_mask.buf;
+    size_t converted_len = s->conv_bytes.len;
+
     size_t pos = 0;
     while (pos < converted_len) {
-        /* Find end of line (up to max_width or word boundary). */
+        /* Find end of line (up to max_width or word boundary). A
+         * zero-width byte is taken only while there is room for the
+         * column it leads up to. */
         size_t line_end = pos;
         size_t last_space = pos;
         int found_space = 0;
+        int w = 0;
 
-        while (line_end < converted_len && (int)(line_end - pos) < max_width) {
+        while (line_end < converted_len && w < max_width) {
             if (converted[line_end] == ' ') {
                 last_space = line_end;
                 found_space = 1;
             }
+            w += mask[line_end];
             line_end++;
         }
 
@@ -679,6 +787,9 @@ static void wrap_text_to_lines(state_t *s, const char *utf8, size_t utf8_len,
                 char **p = realloc(out->lines, (size_t)nc * sizeof(char *));
                 if (!p) die("out of memory");
                 out->lines = p;
+                int *wp = realloc(out->widths, (size_t)nc * sizeof(int));
+                if (!wp) die("out of memory");
+                out->widths = wp;
                 out->capacity = nc;
             }
 
@@ -686,6 +797,7 @@ static void wrap_text_to_lines(state_t *s, const char *utf8, size_t utf8_len,
             if (!line) die("out of memory");
             memcpy(line, converted + pos, line_len);
             line[line_len] = '\0';
+            out->widths[out->num_lines] = mask_cols(&s->conv_mask, pos, line_end);
             out->lines[out->num_lines++] = line;
         }
 
@@ -699,10 +811,12 @@ static void wrap_text_to_lines(state_t *s, const char *utf8, size_t utf8_len,
     /* Ensure at least one line. */
     if (out->num_lines == 0) {
         out->lines = malloc(sizeof(char *));
-        if (!out->lines) die("out of memory");
+        out->widths = malloc(sizeof(int));
+        if (!out->lines || !out->widths) die("out of memory");
         out->lines[0] = malloc(1);
         if (!out->lines[0]) die("out of memory");
         out->lines[0][0] = '\0';
+        out->widths[0] = 0;
         out->num_lines = 1;
         out->capacity = 1;
     }
@@ -714,6 +828,7 @@ static void free_wrapped_cell(wrapped_cell_t *wc)
         free(wc->lines[i]);
     }
     free(wc->lines);
+    free(wc->widths);
 }
 
 /* Printable columns at the body pitch: --page-width, else the backend's
@@ -840,22 +955,25 @@ static void flush_table(state_t *s)
                 /* Get the text for this line (or empty string). */
                 const char *line_text = "";
                 int line_len = 0;
+                int line_cols = 0;
                 if (line < wrapped[col].num_lines) {
                     line_text = wrapped[col].lines[line];
                     line_len = (int)strlen(line_text);
+                    line_cols = wrapped[col].widths[line];
                 }
 
                 /* Emit cell content; header text is bold. */
                 if (line_len > 0) {
                     if (is_header) { P->bold(s->staging, 1); drain_staging(s); }
-                    out_force_visible(s, (const unsigned char *)line_text, (size_t)line_len);
+                    out_force_cols(s, (const unsigned char *)line_text, (size_t)line_len,
+                                   (size_t)line_cols);
                     if (is_header) { P->bold(s->staging, 0); drain_staging(s); }
                 }
 
                 /* Pad to column width (except last column). */
                 int is_last = (col == tbl->num_cols - 1);
                 if (!is_last) {
-                    int padding = col_widths[col] - line_len;
+                    int padding = col_widths[col] - line_cols;
                     for (int i = 0; i < padding; i++)
                         out_force_visible(s, (const unsigned char *)" ", 1);
                 }
@@ -920,6 +1038,12 @@ static void open_iconv(state_t *s)
         die("iconv_open(%s, UTF-8): %s", s->charset, strerror(errno));
 }
 
+static void open_strict_iconv(state_t *s)
+{
+    if (P->encode_char && s->strict == (iconv_t)-1)
+        s->strict = iconv_open(s->charset, "UTF-8");
+}
+
 static size_t utf8_seq_len(unsigned char b, size_t available)
 {
     size_t n;
@@ -932,9 +1056,13 @@ static size_t utf8_seq_len(unsigned char b, size_t available)
 
 /* Convert one UTF-8 input chunk to the output charset and split the
  * resulting bytes around spaces — routing space runs through add_space
- * (so wrap can drop them) and non-space runs through out_visible_run. */
-static void route_bytes(state_t *s, const unsigned char *bytes, size_t n)
+ * (so wrap can drop them) and non-space runs through out_word_bytes. */
+static void emit_converted(state_t *s, const char *in, size_t in_len)
 {
+    if (in_len == 0) return;
+    convert_utf8(s, in, in_len);
+    const unsigned char *bytes = s->conv_bytes.buf;
+    size_t n = s->conv_bytes.len;
     size_t i = 0;
     while (i < n) {
         if (bytes[i] == ' ') {
@@ -944,34 +1072,8 @@ static void route_bytes(state_t *s, const unsigned char *bytes, size_t n)
         }
         size_t j = i;
         while (j < n && bytes[j] != ' ') j++;
-        out_visible_run(s, bytes + i, j - i);
+        out_word_bytes(s, bytes + i, j - i, (size_t)mask_cols(&s->conv_mask, i, j));
         i = j;
-    }
-}
-
-static void emit_converted(state_t *s, const char *in, size_t in_len)
-{
-    if (in_len == 0) return;
-    unsigned char outbuf[4096];
-    char *inp = (char *)in;
-    size_t inb = in_len;
-    while (inb > 0) {
-        char *outp = (char *)outbuf;
-        size_t outb = sizeof outbuf;
-        size_t r = iconv(s->conv, &inp, &inb, &outp, &outb);
-        size_t produced = (size_t)(outp - (char *)outbuf);
-        if (produced > 0) route_bytes(s, outbuf, produced);
-        if (r == (size_t)-1) {
-            if (errno == E2BIG) continue;
-            if (errno == EILSEQ || errno == EINVAL) {
-                size_t skip = utf8_seq_len((unsigned char)*inp, inb);
-                inp += skip;
-                inb -= skip;
-                route_bytes(s, (const unsigned char *)"?", 1);
-                continue;
-            }
-            die("iconv: %s", strerror(errno));
-        }
     }
 }
 
@@ -1135,6 +1237,15 @@ static void emit_codepoint(state_t *s, int cp)
     route_text(s, buf, (size_t)n);
 }
 
+/* Convert and force-emit one line segment of code. */
+static void emit_code_segment(state_t *s, const char *t, size_t n)
+{
+    if (n == 0) return;
+    convert_utf8(s, t, n);
+    out_force_cols(s, s->conv_bytes.buf, s->conv_bytes.len,
+                   (size_t)mask_cols(&s->conv_mask, 0, s->conv_mask.len));
+}
+
 /* Code-block / code-span text. md4c sends '\n' verbatim for code
  * blocks; everything else flows as visible-force bytes so word-wrap
  * does NOT touch the user's source code. */
@@ -1143,56 +1254,13 @@ static void emit_code_text(state_t *s, const char *t, size_t n)
     size_t i = 0, run_start = 0;
     while (i < n) {
         if (t[i] == '\n') {
-            if (i > run_start) {
-                /* Convert + force-emit the segment */
-                unsigned char outbuf[4096];
-                char *inp = (char *)(t + run_start);
-                size_t inb = i - run_start;
-                while (inb > 0) {
-                    char *outp = (char *)outbuf;
-                    size_t outb = sizeof outbuf;
-                    size_t r = iconv(s->conv, &inp, &inb, &outp, &outb);
-                    size_t produced = (size_t)(outp - (char *)outbuf);
-                    if (produced > 0) out_force_visible(s, outbuf, produced);
-                    if (r == (size_t)-1) {
-                        if (errno == E2BIG) continue;
-                        if (errno == EILSEQ || errno == EINVAL) {
-                            size_t skip = utf8_seq_len((unsigned char)*inp, inb);
-                            inp += skip; inb -= skip;
-                            out_force_visible(s, (const unsigned char *)"?", 1);
-                            continue;
-                        }
-                        die("iconv: %s", strerror(errno));
-                    }
-                }
-            }
+            emit_code_segment(s, t + run_start, i - run_start);
             raw_lf(s);
             run_start = i + 1;
         }
         i++;
     }
-    if (run_start < n) {
-        unsigned char outbuf[4096];
-        char *inp = (char *)(t + run_start);
-        size_t inb = n - run_start;
-        while (inb > 0) {
-            char *outp = (char *)outbuf;
-            size_t outb = sizeof outbuf;
-            size_t r = iconv(s->conv, &inp, &inb, &outp, &outb);
-            size_t produced = (size_t)(outp - (char *)outbuf);
-            if (produced > 0) out_force_visible(s, outbuf, produced);
-            if (r == (size_t)-1) {
-                if (errno == E2BIG) continue;
-                if (errno == EILSEQ || errno == EINVAL) {
-                    size_t skip = utf8_seq_len((unsigned char)*inp, inb);
-                    inp += skip; inb -= skip;
-                    out_force_visible(s, (const unsigned char *)"?", 1);
-                    continue;
-                }
-                die("iconv: %s", strerror(errno));
-            }
-        }
-    }
+    emit_code_segment(s, t + run_start, n - run_start);
 }
 
 /* ----- entities ----- */
@@ -1486,8 +1554,8 @@ static int cb_enter_span(MD_SPANTYPE type, void *detail, void *userdata)
     switch (type) {
         case MD_SPAN_EM:     push_italic(s); break;
         case MD_SPAN_STRONG: push_bold(s); break;
-        case MD_SPAN_U:
-        case MD_SPAN_DEL:    push_underline(s); break;
+        case MD_SPAN_U:      push_underline(s); break;
+        case MD_SPAN_DEL:    push_strike(s); break;
         case MD_SPAN_CODE:
             push_courier(s);
             push_condensed(s);
@@ -1501,7 +1569,7 @@ static int cb_enter_span(MD_SPANTYPE type, void *detail, void *userdata)
             memcpy(s->link_href, d->href.text, L);
             s->link_href[L] = 0;
             s->link_href_len = L;
-            if (!s->table.in_table) push_underline(s);
+            if (!s->table.in_table) push_link(s);
             break;
         }
         case MD_SPAN_IMG:
@@ -1521,14 +1589,14 @@ static int cb_leave_span(MD_SPANTYPE type, void *detail, void *userdata)
     switch (type) {
         case MD_SPAN_EM:     pop_italic(s); break;
         case MD_SPAN_STRONG: pop_bold(s); break;
-        case MD_SPAN_U:
-        case MD_SPAN_DEL:    pop_underline(s); break;
+        case MD_SPAN_U:      pop_underline(s); break;
+        case MD_SPAN_DEL:    pop_strike(s); break;
         case MD_SPAN_CODE:
             pop_condensed(s);
             pop_courier(s);
             break;
         case MD_SPAN_A:
-            if (!s->table.in_table) pop_underline(s);
+            if (!s->table.in_table) pop_link(s);
             if (s->link_urls && s->link_active && !s->link_is_autolink
                     && s->link_href_len > 0) {
                 emit_text(s, " (", 2);
@@ -1727,6 +1795,7 @@ int main(int argc, char **argv)
     s.at_line_start = 1;
     s.charset      = P->default_charset;
     s.conv         = (iconv_t)-1;
+    s.strict       = (iconv_t)-1;
 
     s.staging = open_memstream(&s.staging_buf, &s.staging_buf_size);
     if (!s.staging) die("open_memstream: %s", strerror(errno));
@@ -1768,6 +1837,8 @@ int main(int argc, char **argv)
             }
             case OPT_LPI:
                 s.body_lpi = (int)parse_long(optarg, 1, P->max_lpi, "--lpi");
+                if (P->valid_lpi && !P->valid_lpi(s.body_lpi))
+                    die("--lpi: only %s are supported (got %d)", P->lpi_list, s.body_lpi);
                 break;
             case OPT_LMARGIN:
                 s.left_margin = (int)parse_long(optarg, 0, 255, "--left-margin");
@@ -1780,6 +1851,8 @@ int main(int argc, char **argv)
                 explicit_page_width = 1;
                 break;
             case OPT_CHARSET:
+                if (P->valid_charset && !P->valid_charset(optarg))
+                    die("--charset: '%s' is not supported by this printer", optarg);
                 s.charset = optarg;
                 break;
             case OPT_SMILEYS:
@@ -1807,6 +1880,7 @@ int main(int argc, char **argv)
         s.page_width = P->columns_at(s.body_cpi);
 
     open_iconv(&s);
+    open_strict_iconv(&s);
 
     int files = argc - optind;
     if (files == 0) {
@@ -1833,6 +1907,9 @@ int main(int argc, char **argv)
     flush_word(&s);
 
     if (s.conv != (iconv_t)-1) iconv_close(s.conv);
+    if (s.strict != (iconv_t)-1) iconv_close(s.strict);
+    bb_free(&s.conv_bytes);
+    bb_free(&s.conv_mask);
     fclose(s.staging);
     free(s.staging_buf);
     bb_free(&s.word_buf);
