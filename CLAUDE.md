@@ -1,9 +1,10 @@
-# ESC/P Printer Utility
+# dotmatrix — Dot Matrix Printer Utilities
 
-This program allow the user to configure an Epson-compatible Dot Matrix Printer.
-It follows the unix convention of a 'small utility that does one thing' and is designed
-to sit in a pipeline of commands that convert a text file into a file suitable for printing
-on an ESC/P compatible printer.
+This project (GitHub: urbancamo/dotmatrix) provides utilities that configure dot matrix
+printers: Epson ESC/P (`escp`, `escpmd`), IBM Proprinter X24E (`ibmpp`, `ibmppmd`) and
+DEC PPL2 (`decpp`, `decppmd`). Each follows the unix convention of a 'small utility that
+does one thing' and is designed to sit in a pipeline of commands that convert a text file
+into a file suitable for printing on a compatible printer.
 
 # Reference Material
 
