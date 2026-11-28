@@ -4,7 +4,7 @@
 #     cd tests && ESCP=../bin/ibmpp CASES_FILE=ibm-cases.txt sh ./run.sh
 #
 # Every byte sequence is checked against Appendix D of the DEC LA75 Plus
-# manual (reference/la75plus/LA75-Plus-Manual.pdf). Table numbers are
+# manual (reference/la75plus/LA75EUG1.pdf). Table numbers are
 # noted per group. Several codes deliberately differ from their Epson
 # meanings and are pinned here: ESC P (proportional), ESC 5 (auto LF),
 # ESC G/H (NLQ), DC2 (pica).

@@ -4,7 +4,7 @@
  * Counterpart to escp_codes for printers in IBM Proprinter X24E
  * emulation, primarily the DEC LA75 Plus. Every command is taken from
  * Appendix D of the LA75 Plus manual
- * (reference/la75plus/LA75-Plus-Manual.pdf); the table is cited on
+ * (reference/la75plus/LA75EUG1.pdf); the table is cited on
  * each function. Strict X24E only: no PP-404 "native" ESC [ extensions.
  *
  * Several X24E codes share bytes with different Epson meanings

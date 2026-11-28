@@ -152,8 +152,8 @@ The X24E differs from ESC/P in ways that matter:
 
 [docs/ibm-commands.md](docs/ibm-commands.md) lists every command with
 its CLI option and the table in Appendix D of the
-[LA75 Plus manual](reference/la75plus/LA75-Plus-Manual.pdf) it comes
-from. `tests/ibm-testpage.sh` prints a page that exercises all of them,
+[LA75 Plus manual](reference/la75plus/LA75EUG1.pdf) it comes
+from ([Markdown version](reference/la75plus/manual/appendix-d-ibm-proprinter-x24e-quick-reference.md)). `tests/ibm-testpage.sh` prints a page that exercises all of them,
 for checking a real printer. Run `man ibmpp` / `man ibmppmd` for the
 option reference.
 

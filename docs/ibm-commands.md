@@ -3,7 +3,8 @@
 This table lists the IBM Proprinter X24E commands implemented by `ibmpp`
 (and used by `ibmppmd`). Each command is checked against Appendix D
 ("IBM Proprinter X24E Quick Reference") of the
-[DEC LA75 Plus manual](../reference/la75plus/LA75-Plus-Manual.pdf); the
+[DEC LA75 Plus manual](../reference/la75plus/LA75EUG1.pdf)
+([Markdown version](../reference/la75plus/manual/appendix-d-ibm-proprinter-x24e-quick-reference.md)); the
 table number is given for each group. Only true X24E commands are
 emitted, none of the PP-404's "native" `ESC [` extensions.
 

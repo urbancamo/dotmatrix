@@ -17,7 +17,8 @@ executables that mirror the existing pair:
   is out of scope here.
 - **Primary command reference:** Appendix D "IBM Proprinter X24E Quick
   Reference" of
-  [reference/la75plus/LA75-Plus-Manual.pdf](../../reference/la75plus/LA75-Plus-Manual.pdf)
+  [reference/la75plus/LA75EUG1.pdf](../../reference/la75plus/LA75EUG1.pdf)
+  ([Markdown version](../../reference/la75plus/manual/appendix-d-ibm-proprinter-x24e-quick-reference.md))
   (pages D-1 to D-8). Every command we emit is cited to its Appendix D
   table. Where Appendix D and the PP-404 manual disagree, Appendix D wins.
 - Secondary reference: Appendix E of
