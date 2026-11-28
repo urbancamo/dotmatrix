@@ -1,0 +1,200 @@
+.\" Manpage for decpp.
+.\" Contact solutions@agilemindswork.uk to fix typos.
+.TH DECPP 1 "November 2026" "decpp 1.0.0" "User Commands"
+.SH NAME
+decpp \- emit DEC PPL2 printer control sequences
+.SH SYNOPSIS
+.B decpp
+.RI [ OPTIONS .\|.\|.]
+.SH DESCRIPTION
+.B decpp
+writes \fBDEC PPL2\fR (ANSI\(hycompliant printing protocol, level 2)
+control sequences to standard output, or to a file given with
+.BR -o .
+Each option is processed left-to-right, so the order of the resulting
+byte stream matches the order of the options on the command line.
+.PP
+It is the sibling of
+.BR escp (1)
+and
+.BR ibmpp (1)
+for the 80\(hycolumn
+.B DEC LA75 Plus
+in its native DEC mode, on either port.  Option names match
+.BR escp (1)
+wherever the meaning is the same.
+.PP
+Numeric parameters are ASCII decimal digits, and every control is sent
+in its 7\(hybit form (\fBESC [\fR for CSI).  \fBSI\fR and \fBSO\fR shift
+character sets in PPL2; they are not condensed or double width.  Never
+mix
+.B decpp
+output with
+.B escp
+or
+.B ibmpp
+output in one stream.
+.PP
+Unix text ends lines with a bare LF; use
+.B \-\-crlf
+to copy a text file through with CR LF line endings.
+.SH OPTIONS
+.SS General
+.TP
+.B \-o, \-\-output \fIFILE\fR
+Write the output bytes to \fIFILE\fR instead of standard output.
+.TP
+.B \-i, \-\-init, \-\-reset
+DECSTR, \fBCSI ! p\fR (1B 5B 21 70): soft reset.  It also switches a
+printer in IBM Proprinter X24E emulation back to DEC mode, and performs
+a conditional form feed (the page is ejected unless already at top of
+form).
+.TP
+.B \-\-ris
+RIS, \fBESC c\fR: reset to the initial state.
+.TP
+.B \-\-protocol \fIdec|ibm\fR
+ROCS (\fBESC % @\fR) returns to DEC PPL2; SOCS (\fBESC % =\fR) switches
+to IBM Proprinter X24E emulation, for
+.BR ibmpp (1)
+output.
+.TP
+.B \-\-crlf
+Copy standard input to the output, turning each bare LF into CR LF.
+An existing CR LF is left alone.  For plain text only.
+.TP
+.B \-h, \-\-help
+Print a usage summary and exit.
+.TP
+.B \-V, \-\-version
+Print the program version and exit.
+.SS Control characters
+.TP
+.B \-\-bell \-\-bs \-\-ht \-\-lf \-\-vt \-\-ff \-\-cr
+BEL, BS, HT, LF, VT, FF, CR.
+.SS Pitch and quality
+.TP
+.B \-\-cpi \fIN\fR
+DECSHORP, \fBCSI Ps w\fR: 10, 12, 13 (13.2), 15, 16 (16.5, 132
+columns), 17 (17.1) or 18 characters per inch.
+.TP
+.B \-\-expanded \fIN\fR
+The double\(hywidth pitch for \fB\-\-cpi\fR \fIN\fR: half of it (5,
+6, 6.6, 8.25, 8.25, 8.55 or 9 cpi).  The LA75 Plus scales the glyphs
+with the pitch, so this prints double\(hywidth characters.
+.TP
+.B \-\-pitch \fIPS\fR
+DECSHORP with a raw parameter, 0..15.
+.TP
+.B \-\-quality \fIdraft|lq|nlq\fR
+DECDEN, \fBCSI Ps " z\fR: draft, letter quality or near letter quality.
+.PP
+Every pitch change resets both margins to the sheet edges; send
+\fB\-\-margins\fR again after it.
+.SS Style
+.TP
+.B \-\-bold \-\-italic \-\-underline \-\-double\-underline \-\-strike \-\-overline \fIon|off\fR
+SGR 1/22, 3/23 (slant), 4/24, 21/24, 9/29 and 53/55.  SGR 24 ends single
+and double underline alike.
+.TP
+.B \-\-script \fIsuper|sub|none\fR
+SGR ?4, ?5, ?24.
+.TP
+.B \-\-attrs\-off
+SGR 0: all attributes off.
+.SS Page
+.TP
+.B \-\-lpi \fIN\fR
+DECVERP, \fBCSI Ps z\fR: 2, 3, 4, 6, 8 or 12 lines per inch.
+.TP
+.B \-\-page\-lines \fIN\fR
+DECSLPP: lines per page, 1..255.
+.TP
+.B \-\-margins \fIL,R\fR
+DECSLRM, \fBCSI L ; R s\fR: left and right margin columns, counted from
+1 at the current pitch; 0 leaves a margin unchanged.
+.SS Modes
+.TP
+.B \-\-lnm \fIon|off\fR
+LNM: LF also returns the carriage.
+.TP
+.B \-\-crnlm \fIon|off\fR
+DECCRNLM: CR also feeds a line.
+.TP
+.B \-\-autowrap \fIon|off\fR
+DECAWM: wrap at the right margin.
+.TP
+.B \-\-unidirectional \fIon|off\fR
+DECUPM: print in one direction only.
+.SS Character sets
+.TP
+.B \-\-charset \fINAME\fR
+Designate an ISO 8859 set into G1 and invoke it into GR, so its
+characters print from the bytes A0..FF: \fIISO\-8859\-1\fR (also
+\fIlatin1\fR), \fI\-2\fR, \fI\-5\fR, \fI\-7\fR, \fI\-8\fR or \fI\-9\fR.
+Latin\-2 and Cyrillic need the optional cartridge.
+.TP
+.B \-\-designate \fIG,FINAL\fR
+SCS: designate a 94\(hycharacter set into G0..G3.  \fIFINAL\fR is from
+Table C\-11, e.g. \fBB\fR ASCII, \fB0\fR DEC Special Graphics,
+\fB>\fR DEC Technical, \fB%5\fR DEC Supplemental.
+.TP
+.B \-\-designate96 \fIG,FINAL\fR
+SCS: designate a 96\(hycharacter set into G1..G3, e.g. \fBA\fR ISO
+Latin\-1.
+.TP
+.B \-\-ls0 \-\-ls1 \-\-ls1r \-\-ss2 \-\-ss3
+SI (G0 into GL), SO (G1 into GL), \fBESC ~\fR (G1 into GR), \fBESC N\fR
+and \fBESC O\fR (next character from G2 or G3).
+.SS Inline data
+.TP
+.B \-\-text \fISTRING\fR
+Emit STRING as\(hyis (no line-ending translation).
+.TP
+.B \-\-raw \fIHEX\fR
+Emit raw bytes given as hex pairs, e.g. \fB1b5b2170\fR or
+\fB"1B 5B 21 70"\fR.
+.SH EXIT STATUS
+0 on success, 2 on any error (bad option, out-of-range value, write
+error).
+.SH EXAMPLES
+Print a Latin\-1 text file at 12 cpi:
+.PP
+.RS
+.nf
+decpp --init --charset ISO-8859-1 --cpi 12 --crlf --ff < notes.txt > /dev/lp0
+.fi
+.RE
+.PP
+Box drawing from DEC Special Graphics (\fBq\fR is a horizontal line):
+.PP
+.RS
+.nf
+decpp --init --designate 2,0 --ss2 --text l --ss2 --text q --ss2 --text k --cr --lf
+.fi
+.RE
+.PP
+Back to X24E for
+.BR ibmpp (1)
+or
+.BR ibmppmd (1):
+.PP
+.RS
+.nf
+decpp --protocol ibm > /dev/lp0
+.fi
+.RE
+.SH NOTES
+On the LA75 Plus the protocol is a set\(hyup choice: by default the
+serial port speaks DEC and the parallel port X24E (set\(hyup
+\fBGeneric 1\fR = 3, "Port Dependent").
+\fB\-\-init\fR switches to DEC mode on either port; \fB\-\-protocol
+ibm\fR, the front\(hypanel Protocol switch or a power cycle switch
+back.
+.SH SEE ALSO
+.BR decppmd (1),
+.BR ibmpp (1),
+.BR escp (1),
+.IR docs/dec-commands.md .
+.SH AUTHOR
+Mark Wickens <solutions@agilemindswork.uk>

@@ -1,0 +1,192 @@
+# Supported DEC PPL2 Commands
+
+This table lists the DEC PPL2 commands implemented by `decpp` (and used
+by `decppmd`). Each command is one that Appendix C ("DEC PPL2 Quick
+Reference") of the
+[DEC LA75 Plus manual](../reference/la75plus/LA75EUG1.pdf)
+([Markdown version](../reference/la75plus/manual/appendix-c-dec-ppl2-quick-reference.md))
+lists for the LA75 Plus; the table number is given for each group. Its
+behaviour comes from the
+[DEC PPL2 Programming Reference Manual](../reference/la75plus/PPLV2PMB.PDF)
+("RM"; [Markdown version](../reference/la75plus/ppl2-manual/README.md)),
+and each mnemonic links to its Command Dictionary entry.
+
+Unlike ESC/P and the X24E, numeric parameters are **ASCII decimal
+digits** separated by `;`, so `CSI 6;75 s` is the bytes
+`1B 5B 36 3B 37 35 73`. `CSI` is always sent in its 7-bit form,
+`ESC [` (`1B 5B`), and the other C1 controls likewise as `ESC` + a
+letter, so output never depends on how the printer handles 8-bit C1.
+
+> **Not Epson, not X24E.** `SI` and `SO` are character-set shifts here,
+> not condensed or double width. Never mix `decpp` output with `escp`
+> or `ibmpp` output in one stream.
+
+## 1. Control characters
+
+| Hex | Mnemonic | Function                     | CLI option |
+|-----|----------|------------------------------|------------|
+| 07  | BEL      | Bell                         | `--bell`   |
+| 08  | BS       | Backspace                    | `--bs`     |
+| 09  | HT       | Horizontal tab               | `--ht`     |
+| 0A  | LF       | Line feed (see LNM)          | `--lf`     |
+| 0B  | VT       | Vertical tab                 | `--vt`     |
+| 0C  | FF       | Form feed                    | `--ff`     |
+| 0D  | CR       | Carriage return (see DECCRNLM) | `--cr`   |
+
+## 2. Reset and protocol (Table C-10)
+
+| Bytes         | Mnemonic                       | Function                                   | CLI option        |
+|---------------|--------------------------------|--------------------------------------------|-------------------|
+| `CSI ! p`     | [DECSTR][cm-decstr] (RM 7-54)  | Soft reset; also leaves X24E emulation. Conditional form feed (RM 3-11) | `--init`, `--reset`, `-i` |
+| `ESC c`       | [RIS][cm-ris] (RM 7-71)        | Reset to initial state                     | `--ris`           |
+| `ESC % @`     | [ROCS][cm-rocs] (RM 7-72)      | Return to DEC PPL2                         | `--protocol dec`  |
+| `ESC % =`     | [SOCS][cm-socs] (RM 7-82)      | Switch to IBM Proprinter X24E emulation    | `--protocol ibm`  |
+
+[cm-decstr]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decstr
+[cm-ris]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-ris
+[cm-rocs]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-rocs
+[cm-socs]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-socs
+
+## 3. Pitch, quality and line spacing (Tables C-4, C-10)
+
+| Bytes          | Mnemonic                        | Function                     | CLI option |
+|----------------|---------------------------------|------------------------------|------------|
+| `CSI Ps w`     | [DECSHORP][cm-decshorp] (RM 7-45) | Horizontal pitch           | `--cpi N`, `--expanded N`, `--pitch PS` |
+| `CSI Ps " z`   | [DECDEN][cm-decden] (RM 7-25)   | 1 draft, 2 letter quality, 3 near letter quality | `--quality draft\|lq\|nlq` |
+| `CSI Ps z`     | [DECVERP][cm-decverp] (RM 7-58) | Vertical pitch               | `--lpi N`  |
+
+[cm-decshorp]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decshorp
+[cm-decden]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decden
+[cm-decverp]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decverp
+
+`--cpi` names each pitch by an integer, and `--expanded` picks the
+double-width pitch for it. On a level 2 printer the glyph width scales
+with the pitch (RM 3.1.1), so half the pitch is double-width text.
+
+| `--cpi` | Pitch    | DECSHORP | 8" line | `--expanded` | DECSHORP |
+|---------|----------|----------|---------|--------------|----------|
+| 10      | 10       | 1        | 80      | 5            | 5        |
+| 12      | 12       | 2        | 96      | 6            | 6        |
+| 13      | 13.2     | 3        | 105     | 6.6          | 7        |
+| 15      | 15       | 9        | 120     | 8.25 (no 7.5)| 8        |
+| 16      | 16.5     | 4        | 132     | 8.25         | 8        |
+| 17      | 17.1     | 11       | 136     | 8.55         | 12       |
+| 18      | 18       | 13       | 144     | 9            | 14       |
+
+DECSHORP resets both margins to the sheet edges and rounds the print
+position rightward (RM 7-46): re-send DECSLRM after it.
+
+| `--lpi` | 6 | 8 | 12 | 2 | 3 | 4 |
+|---------|---|---|----|---|---|---|
+| DECVERP | 1 | 2 | 3  | 4 | 5 | 6 |
+
+## 4. Page (Table C-3)
+
+| Bytes           | Mnemonic                        | Function                                  | CLI option         |
+|-----------------|---------------------------------|-------------------------------------------|--------------------|
+| `CSI Pl ; Pr s` | [DECSLRM][cm-decslrm] (RM 7-50) | Margins: columns from 1 at the current pitch; 0 = unchanged | `--margins L,R` |
+| `CSI Pn t`      | [DECSLPP][cm-decslpp] (RM 7-48) | Lines per page                            | `--page-lines N`   |
+
+[cm-decslrm]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decslrm
+[cm-decslpp]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decslpp
+
+## 5. Graphic rendition (Table C-5)
+
+[SGR][cm-sgr] `CSI Ps m` (RM 7-77). Private parameters (`?4` …) are
+never mixed with standard ones in one sequence.
+
+| Ps on / off  | Attribute           | CLI option                |
+|--------------|---------------------|---------------------------|
+| 0            | All attributes off  | `--attrs-off`             |
+| 1 / 22       | Bold                | `--bold on\|off`          |
+| 3 / 23       | Slant (italic)      | `--italic on\|off`        |
+| 4 / 24       | Underline           | `--underline on\|off`     |
+| 21 / 24      | Double underline    | `--double-underline on\|off` |
+| 9 / 29       | Strike-through      | `--strike on\|off`        |
+| 53 / 55      | Overline            | `--overline on\|off`      |
+| ?4, ?5 / ?24 | Superscript, subscript / off | `--script super\|sub\|none` |
+
+24 ends single and double underline alike.
+
+[cm-sgr]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-sgr
+
+## 6. Modes (Tables C-4, C-10)
+
+| Bytes              | Mnemonic                          | Set means                     | CLI option               |
+|--------------------|-----------------------------------|-------------------------------|--------------------------|
+| `CSI 20 h` / `l`   | [LNM][cm-lnm] (RM 7-68)           | LF also returns the carriage  | `--lnm on\|off`          |
+| `CSI ? 40 h` / `l` | [DECCRNLM][cm-deccrnlm] (RM 7-24) | CR also feeds a line          | `--crnlm on\|off`        |
+| `CSI ? 7 h` / `l`  | [DECAWM][cm-decawm] (RM 7-19)     | Autowrap at the right margin  | `--autowrap on\|off`     |
+| `CSI ? 41 h` / `l` | [DECUPM][cm-decupm] (RM 7-57)     | Unidirectional printing       | `--unidirectional on\|off` |
+
+[cm-lnm]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-lnm
+[cm-deccrnlm]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-deccrnlm
+[cm-decawm]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decawm
+[cm-decupm]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-decupm
+
+## 7. Character sets (Tables C-7, C-11)
+
+| Bytes          | Mnemonic                       | Function                          | CLI option |
+|----------------|--------------------------------|-----------------------------------|------------|
+| `ESC ( F` … `ESC + F` | [SCS][cm-scs] (RM 7-73) | 94-character set into G0 … G3    | `--designate G,FINAL` |
+| `ESC - F` … `ESC / F` | SCS                     | 96-character set into G1 … G3    | `--designate96 G,FINAL` |
+| `SI`           | [LS0][cm-ls] (RM 7-69)         | G0 into GL                        | `--ls0`    |
+| `SO`           | LS1                            | G1 into GL                        | `--ls1`    |
+| `ESC ~`        | LS1R                           | G1 into GR                        | `--ls1r`   |
+| `ESC N`        | SS2                            | Next character from G2            | `--ss2`    |
+| `ESC O`        | SS3                            | Next character from G3            | `--ss3`    |
+
+[cm-scs]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-scs
+[cm-ls]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-ls-ls-r-ss
+
+Finals used (Table C-11): `B` ASCII, `0` DEC Special Graphics, `>` DEC
+Technical, `%5` DEC Supplemental, and for the 96-character sets `A` ISO
+Latin-1, `B` Latin-2, `L` Cyrillic, `F` Greek, `H` Hebrew, `M` Latin-5
+(`B` and `L` need the optional cartridge, Table C-11 note 3).
+`--charset NAME` designates the ISO 8859 set into G1 and invokes it into
+GR in one go (`ESC - A ESC ~` for ISO-8859-1).
+
+## 8. How decppmd uses them
+
+- **Prologue:** DECSTR; SGR 0; LNM and DECCRNLM reset; ASCII into G0
+  and SI; the `--charset` set into G1 and LS1R; DEC Special Graphics
+  into G2 and DEC Technical into G3; DECDEN, DECSHORP, DECSLRM (with
+  margins) and DECVERP.
+- **End:** FF, then SGR 0. Not DECSTR: its conditional form feed would
+  eject the page after `--no-ff`.
+- **Headings:** H1 and H2 are the expanded pitch + bold (there is no
+  double height); H3 is bold + underline.
+- **Spans:** emphasis = slant, `~~strike~~` = strike-through, link text
+  = double underline (single underline is put back after a link inside
+  an underlined heading).
+- **Code:** 17.1 cpi and draft; tables step through the pitches to the
+  first that fits. Every DECSHORP is followed by DECSLRM scaled to the
+  new pitch.
+- **Characters** `--charset` lacks: box drawing, `≤ ≥ ≠ π £ ·`, `◆ ▒`
+  through SS2 (DEC Special Graphics, RM Figure A-3); Greek, maths and
+  arrows through SS3 (DEC Technical, RM Figure A-4). Each counts as one
+  column. Anything else falls back to iconv's transliteration.
+
+## 9. Not supported
+
+- Fonts (SGR 10-19 typestyles), DECDLD downline-loaded fonts.
+- Colour (SGR 30-39): not tested on a colour ribbon.
+- Sixel graphics, tabs (DECHTS etc.), reports (DSR, DA, DECFSR).
+- 8-bit C1 controls: everything is sent in 7-bit form.
+
+## 10. To confirm on the LA75 Plus
+
+`tests/dec-testpage.sh` (stage 5) will print a page for these:
+
+- DECSTR switches back from X24E on the parallel port, and its
+  conditional form feed does not eject a page that is already at top
+  of form.
+- Every `--cpi` and `--expanded` pitch, and that expanded text really is
+  double-width glyphs.
+- DECSLRM after DECSHORP: margins land where expected at each pitch; a
+  5-column margin at 10 cpi rounds to 2 columns (0.4") at 5 cpi.
+- Mid-line DECSHORP (inline code) and how far it rounds the position.
+- Slant, strike-through, double underline and overline.
+- DEC Special Graphics box drawing joins up at 6 lpi, horizontally and
+  vertically; DEC Technical arrows, `≤ ≥ ≠ √ ∑ π` and Greek.
+- ISO 8859-1 in GR prints accented letters (`é` = `E9`).

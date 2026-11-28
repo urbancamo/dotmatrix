@@ -8,8 +8,9 @@ many label printers, RPI receipt printers, etc.).
 
 This repository also ships [`escpmd`](#escpmd--markdown-filter), a
 sibling filter that renders **Markdown** documents through the same
-code generator, and an [IBM Proprinter X24E](#ibm-proprinter-x24e--ibmpp-and-ibmppmd)
-pair, `ibmpp` and `ibmppmd`, for printers such as the DEC LA75 Plus.
+code generator, an [IBM Proprinter X24E](#ibm-proprinter-x24e--ibmpp-and-ibmppmd)
+pair, `ibmpp` and `ibmppmd`, and a [DEC PPL2](#dec-ppl2--decpp-and-decppmd)
+pair, `decpp` and `decppmd`, for printers such as the DEC LA75 Plus.
 
 The tool follows the classic Unix "do one thing well" philosophy: it
 writes bytes to stdout (or to a file) and is intended to live in a
@@ -32,8 +33,8 @@ vendored under `src/vendor/md4c/` for the Markdown filters.  Otherwise a C99
 compiler and `make` are enough.
 
 ```sh
-make                       # builds bin/escp, escpmd, ibmpp and ibmppmd
-make test                  # runs the four byte-level test suites
+make                       # builds bin/escp, escpmd, ibmpp, ibmppmd, decpp and decppmd
+make test                  # runs the six byte-level test suites
 sudo make install          # installs the binaries + man pages
 ```
 
@@ -156,6 +157,43 @@ its CLI option and the table in Appendix D of the
 from ([Markdown version](reference/la75plus/manual/appendix-d-ibm-proprinter-x24e-quick-reference.md)). `tests/ibm-testpage.sh` prints a page that exercises all of them,
 for checking a real printer. Run `man ibmpp` / `man ibmppmd` for the
 option reference.
+
+## DEC PPL2 — decpp and decppmd
+
+`decpp` and `decppmd` drive the same **DEC LA75 Plus** in its native DEC
+mode (DEC PPL2, the ANSI printing protocol), which does more than the
+X24E emulation: real italic, strike-through, double underline, seven
+pitches from 10 to 18 cpi, and box drawing, arrows, maths and Greek from
+the DEC character sets.
+
+```sh
+# A plain-text file in Latin-1 at 12 cpi.
+decpp --init --charset ISO-8859-1 --cpi 12 --crlf --ff < notes.txt > /dev/lp0
+
+# A Markdown document.
+decppmd README.md | lp -d la75
+```
+
+- `decpp --init` (and the `decppmd` prologue) sends DECSTR, which also
+  switches the printer out of X24E emulation, so DEC mode works on the
+  parallel port too. DECSTR ejects the page first if the paper is not at
+  top of form.
+- **Neither tool switches back.** After a DEC job, use
+  `decpp --protocol ibm`, the front-panel Protocol switch or a power
+  cycle before sending `ibmpp`/`ibmppmd` output, or it prints as junk.
+- Text is ISO 8859 (default ISO-8859-1). `decppmd` prints characters the
+  set lacks, such as `┌─┐ → ≤ π α`, from DEC Special Graphics or DEC
+  Technical, and still wraps them as one column each.
+- Headings use double-width pitch (there is no double height), links are
+  double-underlined, and wide tables step through 12, 13.2, 15, 16.5,
+  17.1 and 18 cpi.
+
+[docs/dec-commands.md](docs/dec-commands.md) lists every command with
+its CLI option, its table in Appendix C of the
+[LA75 Plus manual](reference/la75plus/manual/appendix-c-dec-ppl2-quick-reference.md)
+and its entry in the
+[PPL2 Programming Reference Manual](reference/la75plus/ppl2-manual/README.md).
+Run `man decpp` / `man decppmd` for the option reference.
 
 ## License
 

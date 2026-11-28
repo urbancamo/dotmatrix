@@ -130,8 +130,16 @@ markdown parser failure).
 Leave the LA75 Plus set\(hyup option
 .B X24 9 "Alternate Graphic Mode"
 off: it changes the units of the line\(hyspacing commands.
+.PP
+After a
+.BR decppmd (1)
+job the printer stays in DEC mode, and X24E commands print as junk.
+Switch back first with
+.BR "decpp \-\-protocol ibm" ,
+the front\(hypanel Protocol switch or a power cycle.
 .SH SEE ALSO
 .BR ibmpp (1),
+.BR decppmd (1),
 .BR escpmd (1),
 .IR docs/ibm-commands.md ,
 .IR docs/escpmd-mapping.md .

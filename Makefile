@@ -118,24 +118,34 @@ test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(BINDIR
 txt:
 	@cd $(TESTDIR) && sh ./gen-txt.sh
 
-install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1 $(DOCDIR)/ibmpp.1 $(DOCDIR)/ibmppmd.1
+install: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(BINDIR)/decpp $(BINDIR)/decppmd \
+		$(DOCDIR)/escp.1 $(DOCDIR)/escpmd.1 $(DOCDIR)/ibmpp.1 $(DOCDIR)/ibmppmd.1 \
+		$(DOCDIR)/decpp.1 $(DOCDIR)/decppmd.1
 	mkdir -p $(DESTDIR)$(BINPREFIX) $(DESTDIR)$(MANPREFIX)
 	cp $(BINDIR)/escp   $(DESTDIR)$(BINPREFIX)/escp
 	cp $(BINDIR)/escpmd $(DESTDIR)$(BINPREFIX)/escpmd
 	cp $(BINDIR)/ibmpp  $(DESTDIR)$(BINPREFIX)/ibmpp
 	cp $(BINDIR)/ibmppmd $(DESTDIR)$(BINPREFIX)/ibmppmd
-	chmod 755 $(DESTDIR)$(BINPREFIX)/escp $(DESTDIR)$(BINPREFIX)/escpmd $(DESTDIR)$(BINPREFIX)/ibmpp $(DESTDIR)$(BINPREFIX)/ibmppmd
+	cp $(BINDIR)/decpp   $(DESTDIR)$(BINPREFIX)/decpp
+	cp $(BINDIR)/decppmd $(DESTDIR)$(BINPREFIX)/decppmd
+	chmod 755 $(DESTDIR)$(BINPREFIX)/escp $(DESTDIR)$(BINPREFIX)/escpmd $(DESTDIR)$(BINPREFIX)/ibmpp $(DESTDIR)$(BINPREFIX)/ibmppmd \
+	      $(DESTDIR)$(BINPREFIX)/decpp $(DESTDIR)$(BINPREFIX)/decppmd
 	cp $(DOCDIR)/escp.1   $(DESTDIR)$(MANPREFIX)/escp.1
 	cp $(DOCDIR)/escpmd.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 	cp $(DOCDIR)/ibmpp.1   $(DESTDIR)$(MANPREFIX)/ibmpp.1
 	cp $(DOCDIR)/ibmppmd.1 $(DESTDIR)$(MANPREFIX)/ibmppmd.1
+	cp $(DOCDIR)/decpp.1   $(DESTDIR)$(MANPREFIX)/decpp.1
+	cp $(DOCDIR)/decppmd.1 $(DESTDIR)$(MANPREFIX)/decppmd.1
 	chmod 644 $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1 \
-	      $(DESTDIR)$(MANPREFIX)/ibmpp.1 $(DESTDIR)$(MANPREFIX)/ibmppmd.1
+	      $(DESTDIR)$(MANPREFIX)/ibmpp.1 $(DESTDIR)$(MANPREFIX)/ibmppmd.1 \
+	      $(DESTDIR)$(MANPREFIX)/decpp.1 $(DESTDIR)$(MANPREFIX)/decppmd.1
 
 uninstall:
 	rm -f $(DESTDIR)$(BINPREFIX)/escp   $(DESTDIR)$(BINPREFIX)/escpmd
 	rm -f $(DESTDIR)$(BINPREFIX)/ibmpp $(DESTDIR)$(BINPREFIX)/ibmppmd
 	rm -f $(DESTDIR)$(MANPREFIX)/escp.1 $(DESTDIR)$(MANPREFIX)/escpmd.1
 	rm -f $(DESTDIR)$(MANPREFIX)/ibmpp.1 $(DESTDIR)$(MANPREFIX)/ibmppmd.1
+	rm -f $(DESTDIR)$(BINPREFIX)/decpp $(DESTDIR)$(BINPREFIX)/decppmd
+	rm -f $(DESTDIR)$(MANPREFIX)/decpp.1 $(DESTDIR)$(MANPREFIX)/decppmd.1
 
 .PHONY: all clean test txt install uninstall

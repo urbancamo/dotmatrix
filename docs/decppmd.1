@@ -1,0 +1,166 @@
+.\" Manpage for decppmd.
+.\" Contact solutions@agilemindswork.uk to fix typos.
+.TH DECPPMD 1 "November 2026" "decppmd 1.0.0" "User Commands"
+.SH NAME
+decppmd \- render Markdown to a DEC PPL2 byte stream
+.SH SYNOPSIS
+.B decppmd
+.RI [ OPTIONS ]
+.RI [ FILE .\|.\|.]
+.SH DESCRIPTION
+.B decppmd
+reads a Markdown document and writes it as a DEC PPL2 byte stream to
+standard output (or to the file given with
+.BR -o ).
+With no
+.I FILE
+arguments, the document is read from standard input.  Multiple files
+are separated by a form feed.
+.PP
+It shares its renderer with
+.BR escpmd (1)
+and
+.BR ibmppmd (1)
+and takes the same options; only the printer commands differ.  It was
+written for the 80\(hycolumn
+.B DEC LA75 Plus
+in its native DEC mode, which prints things the IBM Proprinter
+emulation cannot: real italic, strike\(hythrough, more pitches, and box
+drawing, arrows, maths and Greek from the DEC character sets.
+.PP
+.RS
+.nf
+decppmd README.md | lp -d la75
+decppmd --cpi 12 notes.md > /dev/lp0
+.fi
+.RE
+.SH PRINTER MODE
+The prologue starts with DECSTR (\fBCSI ! p\fR), which switches the
+printer to DEC mode even if it was in IBM Proprinter X24E emulation, as
+the parallel port is by default.  DECSTR also does a conditional form
+feed: if the paper is not at top of form, the page is ejected first.
+.PP
+.B decppmd
+leaves the printer in DEC mode.  Before sending X24E output (such as
+.BR ibmppmd (1))
+again, switch back with
+.BR "decpp \-\-protocol ibm" ,
+the front\(hypanel Protocol switch or a power cycle; otherwise the X24E
+commands print as junk.
+.PP
+With \fB\-\-no\-init\fR no DECSTR is sent, so the printer must already
+be in DEC mode.
+.SH DIFFERENCES FROM ESCPMD
+.TP
+.B Line endings
+Every line ends in CR LF.  The prologue resets LNM and DECCRNLM so LF
+and CR do only that.
+.TP
+.B Word-wrap
+Text wraps at the carriage width by default: 80 columns at 10 cpi, 96
+at 12, 105 at 13.2, 120 at 15, 132 at 16.5, 136 at 17.1 and 144 at 18.
+\fB\-\-page\-width\fR or margins override it.
+.TP
+.B Pitch
+\fB\-\-cpi\fR accepts 10, 12, 13 (13.2), 15, 16 (16.5), 17 (17.1) or 18.
+Tables too wide for the page step through the narrower pitches to the
+first that fits.
+.TP
+.B Headings
+There is no double height.  H1 and H2 are both double width (half the
+pitch, which scales the glyphs) and bold.
+.TP
+.B Fonts
+There are no selectable fonts: \fB\-\-font\fR is rejected, and code and
+tables stay in the body font.
+.TP
+.B Character set
+The default \fB\-\-charset\fR is \fIISO\-8859\-1\fR.  Only ISO 8859
+sets the printer has are accepted (\fI\-1\fR, \fI\-2\fR, \fI\-5\fR,
+\fI\-7\fR, \fI\-8\fR, \fI\-9\fR, or \fIASCII\fR): the prologue loads
+the set into the printer's upper half (G1, GR).  Characters the set
+lacks are printed from \fBDEC Special Graphics\fR (box drawing,
+\fB\(<= \(>= \(!= \(*p\fR, \fB\(Po\fR) or \fBDEC Technical\fR (Greek,
+maths, arrows) with a single shift, and each still counts as one
+column.  Anything else is transliterated by
+.BR iconv (3).
+.SH OPTIONS
+.TP
+.B \-o, \-\-output \fIFILE\fR
+Write to \fIFILE\fR instead of standard output.
+.TP
+.B \-i, \-\-no\-init
+Skip the prologue (see \fBPRINTER MODE\fR).  The prologue emits
+DECSTR, attributes off, LNM and DECCRNLM reset, ASCII into G0, the
+\fB\-\-charset\fR set into G1 and GR, DEC Special Graphics into G2, DEC
+Technical into G3, then DECDEN (quality), DECSHORP (pitch), DECSLRM
+(margins, if any) and DECVERP (line spacing).
+.TP
+.B \-F, \-\-no\-ff
+Skip the trailing form feed.  The document always ends with SGR 0
+(attributes off), never DECSTR, so no page is ejected.
+.TP
+.B \-\-cpi \fIN\fR
+Body pitch: 10 (default), 12, 13, 15, 16, 17 or 18.
+.TP
+.B \-\-quality \fIdraft|lq|nlq\fR
+Body print quality (DECDEN).  Default \fIlq\fR.  Fenced code blocks
+always print in draft.
+.TP
+.B \-\-lpi \fIN\fR
+Lines per inch: 2, 3, 4, 6 (default), 8 or 12.
+.TP
+.B \-\-left\-margin \fIN\fR, \-\-right\-margin \fIN\fR
+Printer margins in columns at the body pitch: \fIN\fR blank columns on
+the left, and the last printing column on the right.  They are sent as
+DECSLRM, and sent again, scaled, after every pitch change, since
+DECSHORP resets them.  When both are given, \fIright \- left\fR is also
+the word\(hywrap width.
+.TP
+.B \-\-page\-width \fIN\fR
+Word\(hywrap width in columns at the body pitch.
+.TP
+.B \-\-charset \fINAME\fR
+Output character set, an ISO 8859 set (see above).  Default
+\fIISO\-8859\-1\fR.
+.TP
+.B \-\-smileys
+Expand emoji shortcodes such as \fB:smile:\fR to ASCII.
+.TP
+.B \-\-link\-urls
+Also print \fB" (url)"\fR after the text of explicit links.
+.TP
+.B \-h, \-\-help
+Print usage and exit.
+.TP
+.B \-V, \-\-version
+Print version and exit.
+.SH MARKDOWN MAPPING
+As
+.BR escpmd (1),
+except:
+.TP
+\fBHeadings\fR
+H1 and H2 = expanded pitch (DECSHORP) + bold; double\(hywidth text
+counts two columns when wrapping.  H3 = bold + underline.
+.TP
+\fBInline emphasis\fR
+\fB**strong**\fR \(rA bold (SGR 1).  \fB*emphasis*\fR \(rA slant
+(SGR 3).  \fB~~strike~~\fR \(rA strike\(hythrough (SGR 9).
+.TP
+\fBLinks\fR
+Double underline (SGR 21), so links stand apart from underlined text.
+.TP
+\fBCode\fR
+17.1 cpi and draft; afterwards the body pitch and quality are restored.
+.SH EXIT STATUS
+0 on success, 2 on any error (bad option, missing file, write error,
+markdown parser failure).
+.SH SEE ALSO
+.BR decpp (1),
+.BR ibmppmd (1),
+.BR escpmd (1),
+.IR docs/dec-commands.md ,
+.IR docs/escpmd-mapping.md .
+.SH AUTHOR
+Mark Wickens <solutions@agilemindswork.uk>
