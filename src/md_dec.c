@@ -5,7 +5,8 @@
  * See md_printer.h. All bytes come from dec_codes; "RM" is the PPL2
  * Programming Reference Manual (reference/la75plus/ppl2-manual/).
  * Differences from the X24E backend:
- *   - real italic (slant), strike-through and double-underlined links;
+ *   - real italic (slant), strike-through and double-underlined links
+ *     (single-underlined inside bold text, see link());
  *   - more pitches: 10, 12, 13.2, 15, 16.5, 17.1 and 18 cpi;
  *   - double width is half the pitch, which scales the glyphs (RM 3.1.1);
  *     there is no double height;
@@ -69,6 +70,9 @@ static int body_cpi   = 10;
 static int left_cols  = -1;   /* body margins, in body-pitch columns */
 static int right_cols = -1;
 static int underlined = 0;    /* single underline on (see link) */
+static int bolded     = 0;    /* bold on */
+static int linking    = 0;    /* inside a link */
+static int dbl        = 0;    /* double underline on */
 
 static void setup(const md_body_t *b)
 {
@@ -76,6 +80,9 @@ static void setup(const md_body_t *b)
     base_cpi   = b->cpi;
     dw         = 0;
     underlined = 0;
+    bolded     = 0;
+    linking    = 0;
+    dbl        = 0;
     left_cols  = b->left_margin;
     right_cols = b->right_margin;
 }
@@ -118,14 +125,39 @@ static void condensed(FILE *out, int on, const md_body_t *b)
 /* ----- underline and links ----- */
 
 /* SGR 24 ends single and double underline alike, so a link inside
- * underlined text (an H3) must put the single underline back. */
+ * underlined text (an H3) must put the single underline back.
+ *
+ * Links are double-underlined, except in bold text: on the LA75 Plus,
+ * bold and double underline together make the rest of the print line
+ * come out about 3 mm lower (tests/dec-baseline-test.sh), so there a
+ * link gets a single underline. Bold turning on inside a link changes
+ * its double underline to single before the bold starts. */
 
 static void underline(FILE *out, int on) { underlined = on; dec_underline(out, on); }
 
 static void link(FILE *out, int on)
 {
-    dec_double_underline(out, on);
-    if (!on && underlined) dec_underline(out, 1);
+    linking = on;
+    if (on) {
+        dbl = !bolded;
+        if (dbl) dec_double_underline(out, 1);
+        else     dec_underline(out, 1);
+        return;
+    }
+    dbl = 0;
+    dec_underline(out, 0);
+    if (underlined) dec_underline(out, 1);
+}
+
+static void bold(FILE *out, int on)
+{
+    if (on && dbl) {                      /* double -> single underline */
+        dec_underline(out, 0);
+        dec_underline(out, 1);
+        dbl = 0;
+    }
+    bolded = on;
+    dec_bold(out, on);
 }
 
 /* ----- framing ----- */
@@ -300,7 +332,7 @@ const md_printer_t md_printer = {
     .reset             = reset,
     .ff                = dec_ff,
 
-    .bold              = dec_bold,
+    .bold              = bold,
     .italic            = dec_italic,
     .underline         = underline,
     .double_width      = double_width,

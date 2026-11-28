@@ -150,7 +150,7 @@ blank
 
 ## Heading 2: the same (no double height)
 
-### Heading 3: bold, underlined, with [a link](https://example.com) inside
+### Heading 3: bold, underlined, with [a link](https://example.com) inside, all level
 
 Body text with *emphasis*, **strong**, ~~deleted~~, `inline code` and a
 [link](https://example.com), which is double-underlined.

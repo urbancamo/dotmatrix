@@ -157,8 +157,10 @@ GR in one go (`ESC - A ESC ~` for ISO-8859-1).
 - **Headings:** H1 and H2 are the expanded pitch + bold (there is no
   double height); H3 is bold + underline.
 - **Spans:** emphasis = slant, `~~strike~~` = strike-through, link text
-  = double underline (single underline is put back after a link inside
-  an underlined heading).
+  = double underline, but single underline inside bold text, H3 included:
+  on the LA75 Plus bold with double underline prints the rest of the line
+  about 3 mm lower (`tests/dec-baseline-test.sh`). Single underline is
+  put back after a link inside an underlined heading.
 - **Code:** 17.1 cpi and draft; tables step through the pitches to the
   first that fits. Every DECSHORP is followed by DECSLRM scaled to the
   new pitch.
@@ -207,12 +209,12 @@ Each test is numbered on the page:
 
 | Item                                | What to look for                                                   | Result |
 |-------------------------------------|--------------------------------------------------------------------|--------|
-| 1. Sixel bit order                  | Short lines slope down to the right (`\\\\`), bit 0 at the top     |        |
-| 2. DECGRI, DECGCR, start position   | Three equal 1" bars from the 2" mark; the `$` bar is solid         |        |
-| 3. Ps1 grid macros 0-9              | Bar widths 1.0, 1.0, 0.4, 0.6 ... 1.8" (RM Table 5-1)              |        |
-| 4. Pn3 4 + DECGRA 1:1 (180 dpi)     | A 1" square with a round circle (0.1" = Pn3 read as centipoints)   |        |
-| 5. DECGRA 2:1                       | 0.5" wide, 1" tall                                                 |        |
-| 6. Grey ramp                        | Nine even steps, no banding between head passes                    |        |
-| 7. Mandelbrot picture               | 4 x 2.5", text resumes below it                                    |        |
+| 1. Sixel bit order                  | Short lines slope down to the right (`\\\\`), bit 0 at the top     | OK     |
+| 2. DECGRI, DECGCR, start position   | Three equal 1" bars from the 2" mark; the `$` bar is solid         | OK     |
+| 3. Ps1 grid macros 0-9              | Bar widths 1.0, 1.0, 0.4, 0.6 ... 1.8" (RM Table 5-1)              | OK     |
+| 4. Pn3 4 + DECGRA 1:1 (180 dpi)     | A 1" square with a round circle (0.1" = Pn3 read as centipoints)   | OK     |
+| 5. DECGRA 2:1                       | 0.5" wide, 1" tall                                                 | OK     |
+| 6. Grey ramp                        | Nine even steps, no banding between head passes                    | OK     |
+| 7. Mandelbrot picture               | 4 x 2.5", text resumes below it                                    | OK     |
 | 8. DECGCI colour (`--color`)        | Seven colour squares with a colour ribbon                          |        |
-| 9. Test card (`dec-sixel-image.sh`) | 6 x 4"; round circles, 1-8 dot lines distinct, smooth gradients    |        |
+| 9. Test card (`dec-sixel-image.sh`) | 6 x 4"; round circles, 1-8 dot lines distinct, smooth gradients    | OK     |

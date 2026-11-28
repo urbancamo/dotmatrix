@@ -185,7 +185,7 @@ decppmd README.md | lp -d la75
   set lacks, such as `┌─┐ → ≤ π α`, from DEC Special Graphics or DEC
   Technical, and still wraps them as one column each.
 - Headings use double-width pitch (there is no double height), links are
-  double-underlined, and wide tables step through 12, 13.2, 15, 16.5,
+  double-underlined (single inside bold text), and wide tables step through 12, 13.2, 15, 16.5,
   17.1 and 18 cpi.
 
 [docs/dec-commands.md](docs/dec-commands.md) lists every command with

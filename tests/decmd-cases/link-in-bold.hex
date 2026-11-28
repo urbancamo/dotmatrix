@@ -1,0 +1,12 @@
+# decppmd --no-init --no-ff < link-in-bold.md
+# A link in bold text is single-underlined: bold with double underline
+# drops the rest of the line about 3 mm on the LA75 Plus.
+52 65 61 64 20                                  # 'Read '
+1b 5b 31 6d                                     # ESC [1m  SGR bold
+1b 5b 34 6d                                     # ESC [4m  SGR underline: link in bold
+43 68 61 70 74 65 72 20 31                      # 'Chapter 1'
+1b 5b 32 34 6d                                  # ESC [24m  SGR underline off
+2c 20 49 6e 73 74 61 6c 6c 69 6e 67             # ', Installing'
+1b 5b 32 32 6d                                  # ESC [22m  SGR bold off
+20 6e 6f 77                                     # ' now'
+0d 0a                                           # CR LF
