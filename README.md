@@ -1,12 +1,17 @@
-# escp — Epson ESC/P printer control utility
+# dotmatrix — dot-matrix printer control utilities
 
-`escp` is a small Unix-style filter that emits **ESC/P** and **ESC/P 2**
-control sequences for Epson-compatible dot-matrix printers.  It is
-designed for the **PSI PP-404** but works with any printer that
-understands the standard Epson command set (LQ-series 24-pin printers,
-many label printers, RPI receipt printers, etc.).
+`dotmatrix` is a family of small Unix-style filters that drive
+dot-matrix printers from a shell pipeline.  It supports three printer
+command languages: Epson **ESC/P**, **IBM Proprinter X24E** and
+**DEC PPL2**.
 
-This repository also ships [`escpmd`](#escpmd--markdown-filter), a
+The Epson tool, `escp`, emits **ESC/P** and **ESC/P 2** control sequences
+for Epson-compatible printers.  It is designed for the **PSI PP-404** but
+works with any printer that understands the standard Epson command set
+(LQ-series 24-pin printers, many label printers, RPI receipt printers,
+etc.).
+
+Alongside it the repository ships [`escpmd`](#escpmd--markdown-filter), a
 sibling filter that renders **Markdown** documents through the same
 code generator, an [IBM Proprinter X24E](#ibm-proprinter-x24e--ibmpp-and-ibmppmd)
 pair, `ibmpp` and `ibmppmd`, and a [DEC PPL2](#dec-ppl2--decpp-and-decppmd)
@@ -33,6 +38,8 @@ vendored under `src/vendor/md4c/` for the Markdown filters.  Otherwise a C99
 compiler and `make` are enough.
 
 ```sh
+git clone https://github.com/urbancamo/dotmatrix.git
+cd dotmatrix
 make                       # builds bin/escp, escpmd, ibmpp, ibmppmd, decpp and decppmd
 make test                  # runs the six byte-level test suites
 sudo make install          # installs the binaries + man pages

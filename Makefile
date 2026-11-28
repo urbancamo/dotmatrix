@@ -1,4 +1,5 @@
-# Portable POSIX Makefile for the escp, escpmd, ibmpp, ibmppmd, decpp and decppmd utilities.
+# Portable POSIX Makefile for the dotmatrix utilities:
+# escp, escpmd, ibmpp, ibmppmd, decpp and decppmd.
 #
 # Tested on macOS (clang), Linux (gcc/clang), FreeBSD and OpenBSD.
 # Uses only features defined by POSIX.1-2008, so it works with both BSD

@@ -131,7 +131,7 @@ otherwise it prints a fixed 72 dashes.
 
 Default rendering: only the visible text, underlined.
 
-Look at the [escp project on GitHub](https://github.com/anthropics/escp).
+Look at the [dotmatrix project on GitHub](https://github.com/urbancamo/dotmatrix).
 
 Autolinks (no separate text) print the URL underlined:
 
