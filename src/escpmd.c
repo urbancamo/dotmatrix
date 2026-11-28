@@ -591,8 +591,8 @@ static size_t utf8_seq_len(unsigned char b, size_t available);
  * the backend encoded itself (encode_char). Every caller counts columns
  * from the mask, never from the byte count. */
 
-/* Bulk iconv of one run; '?' stands in for anything iconv rejects. */
-static void iconv_append(state_t *s, const char *in, size_t len)
+/* iconv one run; '?' stands in for anything iconv rejects. */
+static void iconv_chunk(state_t *s, const char *in, size_t len)
 {
     unsigned char buf[4096];
     char *inp = (char *)in;
@@ -616,6 +616,32 @@ static void iconv_append(state_t *s, const char *in, size_t len)
             }
             die("iconv: %s", strerror(errno));
         }
+    }
+}
+
+/* Convert a run of UTF-8: ASCII stretches in bulk, and each non-ASCII
+ * character in a call of its own with the conversion state reset after
+ * it. macOS libiconv's ASCII//TRANSLIT garbles strings of several
+ * transliterated characters ("┌─┬" gives "+-,%") but gets each one
+ * right alone. Control bytes produced from a non-ASCII character are
+ * never real text (they come from such library faults), and would act
+ * as printer commands (CAN, DC2, ...), so they become '?'. */
+static void iconv_append(state_t *s, const char *in, size_t len)
+{
+    size_t i = 0;
+    while (i < len) {
+        size_t j = i;
+        while (j < len && (unsigned char)in[j] < 0x80) j++;
+        if (j > i) { iconv_chunk(s, in + i, j - i); i = j; continue; }
+
+        size_t n = utf8_seq_len((unsigned char)in[i], len - i);
+        size_t from = s->conv_bytes.len;
+        iconv_chunk(s, in + i, n);
+        iconv(s->conv, NULL, NULL, NULL, NULL);
+        for (size_t k = from; k < s->conv_bytes.len; k++)
+            if (s->conv_bytes.buf[k] < 0x20 || s->conv_bytes.buf[k] == 0x7F)
+                s->conv_bytes.buf[k] = '?';
+        i += n;
     }
 }
 

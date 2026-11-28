@@ -1,0 +1,10 @@
+# macOS libiconv garbles ASCII//TRANSLIT over runs of several
+# characters (en dash -> DC3, box lines -> CAN/FS...). Each non-ASCII
+# character is converted alone, and control bytes become '?'.
+61 2d 62                      # a–b    -> a-b
+20 2b 2d 2b 2d 2b             # ┌─┬─┐ -> +-+-+
+20 7c                         # │      -> |
+20 78 2d 3e 79                # x→y    -> x->y
+20 22 71 22                   # “q”    -> "q"
+20 2f 3d                      # ≠      -> /=
+0a
