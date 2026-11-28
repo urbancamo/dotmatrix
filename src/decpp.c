@@ -17,7 +17,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 
-#include "escp_codes.h"
+#include "dm_io.h"
 #include "dec_codes.h"
 
 #include <ctype.h>
@@ -94,7 +94,7 @@ static void cmd_raw(const char *hex)
         buf[n++] = (unsigned char)strtol(pair, NULL, 16);
         p += 2;
     }
-    escp_emit(out, buf, n);
+    dm_emit(out, buf, n);
     free(buf);
 }
 
@@ -104,7 +104,7 @@ static void cmd_crlf(void)
     size_t n;
     int last = 0;
     while ((n = fread(buf, 1, sizeof buf, stdin)) > 0)
-        escp_textn_crlf(out, buf, n, &last);
+        dm_textn_crlf(out, buf, n, &last);
     if (ferror(stdin)) die("--crlf: read error on stdin: %s", strerror(errno));
 }
 
@@ -274,7 +274,7 @@ static void usage(FILE *fp)
 int main(int argc, char **argv)
 {
     out = stdout;
-    escp_set_progname(PROG_NAME);
+    dm_set_progname(PROG_NAME);
 
     int c;
     while ((c = getopt_long(argc, argv, "ho:Vi", long_opts, NULL)) != -1) {
@@ -372,7 +372,7 @@ int main(int argc, char **argv)
             case OPT_SS3:  dec_ss3(out); break;
 
             case OPT_RAW:  cmd_raw(optarg); break;
-            case OPT_TEXT: escp_text(out, optarg); break;
+            case OPT_TEXT: dm_text(out, optarg); break;
             case OPT_CRLF: cmd_crlf(); break;
 
             case '?':

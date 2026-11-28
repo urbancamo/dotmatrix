@@ -1,7 +1,7 @@
 /*
  * md_printer - printer backend interface for the Markdown renderer.
  *
- * escpmd.c renders Markdown without knowing the printer's command set:
+ * md_main.c renders Markdown without knowing the printer's command set:
  * every control sequence goes through the md_printer object below.
  * Each binary links exactly one backend, which defines md_printer:
  *

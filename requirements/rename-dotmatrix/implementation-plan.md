@@ -1,6 +1,6 @@
 # Rename project escp → dotmatrix — Implementation Plan
 
-Status: **Approved 2026-11-28 — Phase 1 only.** Phase 2 deferred.
+Status: **Done.** Phase 1 merged 2026-11-28 (PR #1); Phase 2 implemented 2026-11-28.
 
 The GitHub repository has been renamed from `escp` to `dotmatrix`
 (`https://github.com/urbancamo/dotmatrix`). The local `origin` remote
@@ -79,4 +79,13 @@ GitHub rename, so it could be a separate branch or PR.
 
 ## Decisions
 
-- **Scope:** Phase 1 only (decided 2026-11-28). Phase 2 deferred to a separate change; optional man-page URL and `dist` target not done.
+- **Scope:** Phase 1 first (PR #1), then Phase 2 as a separate change. The optional man-page URL and `dist` target were not done.
+- **Phase 2 as built:** the generic layer is `src/dm_io.{c,h}` with a `dm_`
+  prefix: `dm_set_progname`, `dm_die`, `dm_emit`/`1`/`2`/`3`,
+  `dm_emit_esc_word` (was `escp_emit_word`), `dm_text`, `dm_textn` and
+  `dm_textn_crlf`. `escp_emit_escp2_word` stays in `escp_codes`
+  (ESC/P 2 only). `ibmpp`, `ibmppmd`, `decpp` and `decppmd` no longer link
+  `escp_codes.o`. The default program name in error messages is now
+  `dotmatrix`, but every binary sets its own. `src/escpmd.c` became
+  `src/md_main.c` (Makefile `MDMAIN_OBJ`). Historical plans under
+  `requirements/` still use the old names on purpose.

@@ -11,7 +11,7 @@
  * (ESC P, ESC 5, ESC G/H, DC2): do not mix the two modules on one
  * stream.
  *
- * Byte output and write-error handling reuse the escp_emit* primitives.
+ * Byte output and write-error handling reuse the dm_emit* primitives.
  */
 
 #ifndef IBM_CODES_H

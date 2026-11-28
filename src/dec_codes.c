@@ -9,7 +9,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "dec_codes.h"
-#include "escp_codes.h"
+#include "dm_io.h"
 
 #include <ctype.h>
 #include <string.h>
@@ -19,9 +19,9 @@
 /* ESC [ <params> <final>. params may be NULL or "" for none. */
 static void csi(FILE *out, const char *params, unsigned char final)
 {
-    escp_emit2(out, ESC, '[');
-    if (params && *params) escp_emit(out, (const unsigned char *)params, strlen(params));
-    escp_emit1(out, final);
+    dm_emit2(out, ESC, '[');
+    if (params && *params) dm_emit(out, (const unsigned char *)params, strlen(params));
+    dm_emit1(out, final);
 }
 
 /* ESC [ <n> <final>, n in decimal (RM 2.5.2: no leading zeros needed). */
@@ -50,21 +50,21 @@ static void dec_mode(FILE *out, int n, int on)
 
 /* ----- C0 controls ----- */
 
-void dec_bell(FILE *out) { escp_emit1(out, 0x07); }
-void dec_bs(FILE *out)   { escp_emit1(out, 0x08); }
-void dec_ht(FILE *out)   { escp_emit1(out, 0x09); }
-void dec_lf(FILE *out)   { escp_emit1(out, 0x0A); }
-void dec_vt(FILE *out)   { escp_emit1(out, 0x0B); }
-void dec_ff(FILE *out)   { escp_emit1(out, 0x0C); }
-void dec_cr(FILE *out)   { escp_emit1(out, 0x0D); }
+void dec_bell(FILE *out) { dm_emit1(out, 0x07); }
+void dec_bs(FILE *out)   { dm_emit1(out, 0x08); }
+void dec_ht(FILE *out)   { dm_emit1(out, 0x09); }
+void dec_lf(FILE *out)   { dm_emit1(out, 0x0A); }
+void dec_vt(FILE *out)   { dm_emit1(out, 0x0B); }
+void dec_ff(FILE *out)   { dm_emit1(out, 0x0C); }
+void dec_cr(FILE *out)   { dm_emit1(out, 0x0D); }
 
 /* ----- reset and protocol ----- */
 
 /* Must be exactly ESC [ ! p to be recognised in X24E mode (RM 7-82). */
 void dec_soft_reset(FILE *out) { csi(out, "!", 'p'); }
-void dec_ris(FILE *out)        { escp_emit2(out, ESC, 'c'); }
-void dec_rocs(FILE *out)       { escp_emit3(out, ESC, '%', '@'); }
-void dec_socs(FILE *out)       { escp_emit3(out, ESC, '%', '='); }
+void dec_ris(FILE *out)        { dm_emit2(out, ESC, 'c'); }
+void dec_rocs(FILE *out)       { dm_emit3(out, ESC, '%', '@'); }
+void dec_socs(FILE *out)       { dm_emit3(out, ESC, '%', '='); }
 
 /* ----- modes ----- */
 
@@ -191,8 +191,8 @@ static int valid_final(const char *f)
 
 static void scs(FILE *out, unsigned char i1, const char *final)
 {
-    escp_emit2(out, ESC, i1);
-    escp_emit(out, (const unsigned char *)final, strlen(final));
+    dm_emit2(out, ESC, i1);
+    dm_emit(out, (const unsigned char *)final, strlen(final));
 }
 
 int dec_designate_94(FILE *out, int g, const char *final)
@@ -211,11 +211,11 @@ int dec_designate_96(FILE *out, int g, const char *final)
     return 0;
 }
 
-void dec_ls0(FILE *out)  { escp_emit1(out, 0x0F); }
-void dec_ls1(FILE *out)  { escp_emit1(out, 0x0E); }
-void dec_ls1r(FILE *out) { escp_emit2(out, ESC, '~'); }
-void dec_ss2(FILE *out)  { escp_emit2(out, ESC, 'N'); }
-void dec_ss3(FILE *out)  { escp_emit2(out, ESC, 'O'); }
+void dec_ls0(FILE *out)  { dm_emit1(out, 0x0F); }
+void dec_ls1(FILE *out)  { dm_emit1(out, 0x0E); }
+void dec_ls1r(FILE *out) { dm_emit2(out, ESC, '~'); }
+void dec_ss2(FILE *out)  { dm_emit2(out, ESC, 'N'); }
+void dec_ss3(FILE *out)  { dm_emit2(out, ESC, 'O'); }
 
 const char *dec_iso8859_final(const char *charset)
 {
