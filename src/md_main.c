@@ -1,5 +1,7 @@
 /*
- * escpmd / ibmppmd - render Markdown to a dot-matrix printer stream.
+ * md_main - Markdown renderer shared by escpmd, ibmppmd and decppmd.
+ *
+ * Renders Markdown to a dot-matrix printer stream.
  *
  *     escpmd README.md | lp -d pp404
  *     cat doc.md | escpmd --cpi 12 --quality lq > pp404.bin
@@ -7,7 +9,8 @@
  * Input is CommonMark (with GFM tables, strikethrough and autolinks via
  * md4c). The printer command set comes from the backend linked into the
  * binary (see md_printer.h): md_escp.c gives escpmd its Epson ESC/P 2
- * output, md_ibm.c gives ibmppmd IBM Proprinter X24E output.
+ * output, md_ibm.c gives ibmppmd IBM Proprinter X24E output and
+ * md_dec.c gives decppmd DEC PPL2 output.
  *
  * All ESC sequences and printable bytes pass through a single
  * line-buffered emitter (see "line layout" below) so the program can
@@ -20,7 +23,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 
-#include "escp_codes.h"   /* escp_set_progname: shared byte layer */
+#include "dm_io.h"        /* dm_set_progname: shared byte layer */
 #include "md_printer.h"
 #include "md4c.h"
 
@@ -1841,7 +1844,7 @@ int main(int argc, char **argv)
     s.staging = open_memstream(&s.staging_buf, &s.staging_buf_size);
     if (!s.staging) die("open_memstream: %s", strerror(errno));
 
-    escp_set_progname(PROG_NAME);
+    dm_set_progname(PROG_NAME);
 
     int explicit_page_width = 0;
 

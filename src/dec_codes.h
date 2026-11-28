@@ -14,7 +14,7 @@
  * are the LS0/LS1 character-set shifts in PPL2, not pitch or width
  * controls.
  *
- * Byte output and write-error handling reuse the escp_emit* primitives.
+ * Byte output and write-error handling reuse the dm_emit* primitives.
  */
 
 #ifndef DEC_CODES_H

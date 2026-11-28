@@ -8,61 +8,9 @@
 
 #include "escp_codes.h"
 
-#include <errno.h>
-#include <stdarg.h>
-#include <stdlib.h>
 #include <string.h>
 
-static const char *progname = "escp";
-
-void escp_set_progname(const char *name)
-{
-    if (name && *name) progname = name;
-}
-
-static void escp_die(const char *fmt, ...)
-{
-    va_list ap;
-    fprintf(stderr, "%s: ", progname);
-    va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
-    va_end(ap);
-    fputc('\n', stderr);
-    exit(2);
-}
-
-/* ----- byte primitives ----- */
-
-void escp_emit(FILE *out, const unsigned char *bytes, size_t n)
-{
-    if (n == 0) return;
-    if (fwrite(bytes, 1, n, out) != n)
-        escp_die("write failed: %s", strerror(errno));
-}
-
-void escp_emit1(FILE *out, unsigned char b) { escp_emit(out, &b, 1); }
-
-void escp_emit2(FILE *out, unsigned char a, unsigned char b)
-{
-    unsigned char buf[2] = { a, b };
-    escp_emit(out, buf, 2);
-}
-
-void escp_emit3(FILE *out, unsigned char a, unsigned char b, unsigned char c)
-{
-    unsigned char buf[3] = { a, b, c };
-    escp_emit(out, buf, 3);
-}
-
-void escp_emit_word(FILE *out, unsigned char cmd, long value)
-{
-    unsigned char buf[4];
-    buf[0] = ESCP_ESC;
-    buf[1] = cmd;
-    buf[2] = (unsigned char)(value & 0xFF);
-    buf[3] = (unsigned char)((value >> 8) & 0xFF);
-    escp_emit(out, buf, sizeof buf);
-}
+/* ----- ESC/P 2 extended word ----- */
 
 void escp_emit_escp2_word(FILE *out, unsigned char cmd, long value)
 {
@@ -74,195 +22,170 @@ void escp_emit_escp2_word(FILE *out, unsigned char cmd, long value)
     buf[4] = 0x00;
     buf[5] = (unsigned char)(value & 0xFF);
     buf[6] = (unsigned char)((value >> 8) & 0xFF);
-    escp_emit(out, buf, sizeof buf);
-}
-
-void escp_text(FILE *out, const char *s)
-{
-    if (s) escp_emit(out, (const unsigned char *)s, strlen(s));
-}
-
-void escp_textn(FILE *out, const char *s, size_t n)
-{
-    if (s && n) escp_emit(out, (const unsigned char *)s, n);
-}
-
-void escp_textn_crlf(FILE *out, const char *s, size_t n, int *last)
-{
-    size_t start = 0;
-    for (size_t i = 0; i < n; i++) {
-        unsigned char c = (unsigned char)s[i];
-        if (c == '\n' && *last != '\r') {
-            escp_emit(out, (const unsigned char *)s + start, i - start);
-            escp_emit1(out, '\r');
-            start = i;
-        }
-        *last = c;
-    }
-    escp_emit(out, (const unsigned char *)s + start, n - start);
+    dm_emit(out, buf, sizeof buf);
 }
 
 /* ----- single-byte control codes ----- */
 
-void escp_bs(FILE *out) { escp_emit1(out, 0x08); }
-void escp_ht(FILE *out) { escp_emit1(out, 0x09); }
-void escp_lf(FILE *out) { escp_emit1(out, 0x0A); }
-void escp_vt(FILE *out) { escp_emit1(out, 0x0B); }
-void escp_ff(FILE *out) { escp_emit1(out, 0x0C); }
-void escp_cr(FILE *out) { escp_emit1(out, 0x0D); }
-void escp_double_width_line(FILE *out)        { escp_emit1(out, 0x0E); }
-void escp_cancel_double_width_line(FILE *out) { escp_emit1(out, 0x14); }
-void escp_condensed(FILE *out)        { escp_emit1(out, 0x0F); }
-void escp_cancel_condensed(FILE *out) { escp_emit1(out, 0x12); }
-void escp_select(FILE *out)   { escp_emit1(out, 0x11); }
-void escp_deselect(FILE *out) { escp_emit1(out, 0x13); }
-void escp_cancel(FILE *out)   { escp_emit1(out, 0x18); }
-void escp_del(FILE *out)      { escp_emit1(out, 0x7F); }
+void escp_bs(FILE *out) { dm_emit1(out, 0x08); }
+void escp_ht(FILE *out) { dm_emit1(out, 0x09); }
+void escp_lf(FILE *out) { dm_emit1(out, 0x0A); }
+void escp_vt(FILE *out) { dm_emit1(out, 0x0B); }
+void escp_ff(FILE *out) { dm_emit1(out, 0x0C); }
+void escp_cr(FILE *out) { dm_emit1(out, 0x0D); }
+void escp_double_width_line(FILE *out)        { dm_emit1(out, 0x0E); }
+void escp_cancel_double_width_line(FILE *out) { dm_emit1(out, 0x14); }
+void escp_condensed(FILE *out)        { dm_emit1(out, 0x0F); }
+void escp_cancel_condensed(FILE *out) { dm_emit1(out, 0x12); }
+void escp_select(FILE *out)   { dm_emit1(out, 0x11); }
+void escp_deselect(FILE *out) { dm_emit1(out, 0x13); }
+void escp_cancel(FILE *out)   { dm_emit1(out, 0x18); }
+void escp_del(FILE *out)      { dm_emit1(out, 0x7F); }
 
 /* ----- printer state ----- */
 
-void escp_init(FILE *out)       { escp_emit2(out, ESCP_ESC, '@'); }
-void escp_msb_0(FILE *out)      { escp_emit2(out, ESCP_ESC, '='); }
-void escp_msb_1(FILE *out)      { escp_emit2(out, ESCP_ESC, '>'); }
-void escp_msb_cancel(FILE *out) { escp_emit2(out, ESCP_ESC, '#'); }
+void escp_init(FILE *out)       { dm_emit2(out, ESCP_ESC, '@'); }
+void escp_msb_0(FILE *out)      { dm_emit2(out, ESCP_ESC, '='); }
+void escp_msb_1(FILE *out)      { dm_emit2(out, ESCP_ESC, '>'); }
+void escp_msb_cancel(FILE *out) { dm_emit2(out, ESCP_ESC, '#'); }
 
 /* ----- pitch and font ----- */
 
-void escp_pica(FILE *out)  { escp_emit2(out, ESCP_ESC, 'P'); }
-void escp_elite(FILE *out) { escp_emit2(out, ESCP_ESC, 'M'); }
+void escp_pica(FILE *out)  { dm_emit2(out, ESCP_ESC, 'P'); }
+void escp_elite(FILE *out) { dm_emit2(out, ESCP_ESC, 'M'); }
 
 void escp_cpi(FILE *out, int n)
 {
     switch (n) {
         case 10: escp_pica(out);  break;
         case 12: escp_elite(out); break;
-        case 15: escp_emit2(out, ESCP_ESC, 'g'); break;
-        default: escp_die("cpi: only 10, 12 or 15 are supported (got %d)", n);
+        case 15: dm_emit2(out, ESCP_ESC, 'g'); break;
+        default: dm_die("cpi: only 10, 12 or 15 are supported (got %d)", n);
     }
 }
 
 void escp_proportional(FILE *out, int on)
 {
-    escp_emit3(out, ESCP_ESC, 'p', on ? 1 : 0);
+    dm_emit3(out, ESCP_ESC, 'p', on ? 1 : 0);
 }
 
 void escp_font(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'k', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'k', (unsigned char)n);
 }
 
 void escp_quality(FILE *out, int q)
 {
-    escp_emit3(out, ESCP_ESC, 'x', q ? 1 : 0);
+    dm_emit3(out, ESCP_ESC, 'x', q ? 1 : 0);
 }
 
 /* ----- style ----- */
 
 void escp_bold(FILE *out, int on)
 {
-    escp_emit2(out, ESCP_ESC, on ? 'E' : 'F');
+    dm_emit2(out, ESCP_ESC, on ? 'E' : 'F');
 }
 
 void escp_double_strike(FILE *out, int on)
 {
-    escp_emit2(out, ESCP_ESC, on ? 'G' : 'H');
+    dm_emit2(out, ESCP_ESC, on ? 'G' : 'H');
 }
 
 void escp_italic(FILE *out, int on)
 {
-    escp_emit2(out, ESCP_ESC, on ? '4' : '5');
+    dm_emit2(out, ESCP_ESC, on ? '4' : '5');
 }
 
 void escp_underline(FILE *out, int on)
 {
-    escp_emit3(out, ESCP_ESC, '-', on ? 1 : 0);
+    dm_emit3(out, ESCP_ESC, '-', on ? 1 : 0);
 }
 
 void escp_double_width(FILE *out, int on)
 {
-    escp_emit3(out, ESCP_ESC, 'W', on ? 1 : 0);
+    dm_emit3(out, ESCP_ESC, 'W', on ? 1 : 0);
 }
 
 void escp_double_height(FILE *out, int on)
 {
-    escp_emit3(out, ESCP_ESC, 'w', on ? 1 : 0);
+    dm_emit3(out, ESCP_ESC, 'w', on ? 1 : 0);
 }
 
 void escp_script(FILE *out, int s)
 {
     switch (s) {
-        case ESCP_SCRIPT_SUPER: escp_emit3(out, ESCP_ESC, 'S', 0); break;
-        case ESCP_SCRIPT_SUB:   escp_emit3(out, ESCP_ESC, 'S', 1); break;
-        default:                escp_emit2(out, ESCP_ESC, 'T');    break;
+        case ESCP_SCRIPT_SUPER: dm_emit3(out, ESCP_ESC, 'S', 0); break;
+        case ESCP_SCRIPT_SUB:   dm_emit3(out, ESCP_ESC, 'S', 1); break;
+        default:                dm_emit2(out, ESCP_ESC, 'T');    break;
     }
 }
 
 void escp_style(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'q', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'q', (unsigned char)n);
 }
 
 void escp_master(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, '!', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, '!', (unsigned char)n);
 }
 
 /* ----- layout ----- */
 
-void escp_line_spacing_1_8(FILE *out) { escp_emit2(out, ESCP_ESC, '0'); }
-void escp_line_spacing_1_6(FILE *out) { escp_emit2(out, ESCP_ESC, '2'); }
+void escp_line_spacing_1_8(FILE *out) { dm_emit2(out, ESCP_ESC, '0'); }
+void escp_line_spacing_1_6(FILE *out) { dm_emit2(out, ESCP_ESC, '2'); }
 
 void escp_line_spacing_180(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, '3', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, '3', (unsigned char)n);
 }
 
 void escp_line_spacing_360(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, '+', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, '+', (unsigned char)n);
 }
 
 void escp_line_spacing_60(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'A', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'A', (unsigned char)n);
 }
 
 void escp_feed_180(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'J', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'J', (unsigned char)n);
 }
 
 void escp_reverse_feed_180(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'j', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'j', (unsigned char)n);
 }
 
 void escp_page_lines(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'C', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'C', (unsigned char)n);
 }
 
 void escp_page_inches(FILE *out, int n)
 {
     unsigned char buf[4] = { ESCP_ESC, 'C', 0x00, (unsigned char)n };
-    escp_emit(out, buf, 4);
+    dm_emit(out, buf, 4);
 }
 
 void escp_skip_perf(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'N', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'N', (unsigned char)n);
 }
 
-void escp_no_skip_perf(FILE *out) { escp_emit2(out, ESCP_ESC, 'O'); }
+void escp_no_skip_perf(FILE *out) { dm_emit2(out, ESCP_ESC, 'O'); }
 
 void escp_left_margin(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'l', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'l', (unsigned char)n);
 }
 
 void escp_right_margin(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'Q', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'Q', (unsigned char)n);
 }
 
 void escp_lpi(FILE *out, int n)
@@ -272,48 +195,48 @@ void escp_lpi(FILE *out, int n)
     else {
         long units = 180 / n;
         if (units < 1 || units > 255)
-            escp_die("lpi: %d lines per inch is not representable", n);
+            dm_die("lpi: %d lines per inch is not representable", n);
         escp_line_spacing_180(out, (int)units);
     }
 }
 
 /* ----- print position ----- */
 
-void escp_h_pos(FILE *out, int n) { escp_emit_word(out, '$', n);       }
-void escp_h_rel(FILE *out, int n) { escp_emit_word(out, '\\', n & 0xFFFF); }
+void escp_h_pos(FILE *out, int n) { dm_emit_esc_word(out, '$', n);       }
+void escp_h_rel(FILE *out, int n) { dm_emit_esc_word(out, '\\', n & 0xFFFF); }
 void escp_v_pos(FILE *out, int n) { escp_emit_escp2_word(out, 'V', n);     }
 void escp_v_rel(FILE *out, int n) { escp_emit_escp2_word(out, 'v', n & 0xFFFF); }
 
 /* ----- character set ----- */
 
-void escp_upper_print(FILE *out)   { escp_emit2(out, ESCP_ESC, '6'); }
-void escp_upper_control(FILE *out) { escp_emit2(out, ESCP_ESC, '7'); }
+void escp_upper_print(FILE *out)   { dm_emit2(out, ESCP_ESC, '6'); }
+void escp_upper_control(FILE *out) { dm_emit2(out, ESCP_ESC, '7'); }
 
 void escp_country(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 'R', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 'R', (unsigned char)n);
 }
 
 void escp_charset(FILE *out, int n)
 {
-    escp_emit3(out, ESCP_ESC, 't', (unsigned char)n);
+    dm_emit3(out, ESCP_ESC, 't', (unsigned char)n);
 }
 
 /* ----- tabs and direction ----- */
 
-void escp_clear_htabs(FILE *out) { escp_emit3(out, ESCP_ESC, 'D', ESCP_NUL); }
-void escp_clear_vtabs(FILE *out) { escp_emit3(out, ESCP_ESC, 'B', ESCP_NUL); }
+void escp_clear_htabs(FILE *out) { dm_emit3(out, ESCP_ESC, 'D', ESCP_NUL); }
+void escp_clear_vtabs(FILE *out) { dm_emit3(out, ESCP_ESC, 'B', ESCP_NUL); }
 
 void escp_unidirectional(FILE *out, int on)
 {
-    escp_emit3(out, ESCP_ESC, 'U', on ? 1 : 0);
+    dm_emit3(out, ESCP_ESC, 'U', on ? 1 : 0);
 }
 
-void escp_uni_line(FILE *out) { escp_emit2(out, ESCP_ESC, '<'); }
+void escp_uni_line(FILE *out) { dm_emit2(out, ESCP_ESC, '<'); }
 
 void escp_justify(FILE *out, int j)
 {
-    escp_emit3(out, ESCP_ESC, 'a', (unsigned char)j);
+    dm_emit3(out, ESCP_ESC, 'a', (unsigned char)j);
 }
 
 /* ----- string mappers ----- */

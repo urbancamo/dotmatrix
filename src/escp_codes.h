@@ -1,44 +1,22 @@
 /*
- * escp_codes - shared ESC/P and ESC/P 2 byte emitters.
+ * escp_codes - Epson ESC/P and ESC/P 2 byte emitters.
  *
- * Both the escp(1) CLI and the escpmd(1) markdown filter call into
- * this module; nothing else in the project hard-codes ESC sequences.
- *
- * All functions write to a caller-supplied FILE *. On write failure
- * the module prints an error to stderr and calls exit(2); callers do
- * not need to check return values.
+ * Both the escp(1) CLI and the escpmd(1) Markdown backend (md_escp.c)
+ * call into this module; nothing else in the project hard-codes ESC/P
+ * sequences. Bytes are written through dm_io, which handles write
+ * errors (exit(2)), so callers do not need to check return values.
  */
 
 #ifndef ESCP_CODES_H
 #define ESCP_CODES_H
 
-#include <stdio.h>
-#include <stddef.h>
+#include "dm_io.h"
 
 #define ESCP_ESC 0x1B
 #define ESCP_NUL 0x00
 
-/* Override the program name used in error messages. Default: "escp". */
-void escp_set_progname(const char *name);
-
-/* ----- byte primitives ----- */
-void escp_emit(FILE *out, const unsigned char *bytes, size_t n);
-void escp_emit1(FILE *out, unsigned char b);
-void escp_emit2(FILE *out, unsigned char a, unsigned char b);
-void escp_emit3(FILE *out, unsigned char a, unsigned char b, unsigned char c);
-
-/* ESC c nL nH   (ESC $ for h-pos, ESC \ for h-rel) */
-void escp_emit_word(FILE *out, unsigned char cmd, long value);
 /* ESC ( cmd 02 00 nL nH   (ESC ( V for v-pos, ESC ( v for v-rel) */
 void escp_emit_escp2_word(FILE *out, unsigned char cmd, long value);
-
-/* Plain text passthrough. */
-void escp_text(FILE *out, const char *s);
-void escp_textn(FILE *out, const char *s, size_t n);
-/* Write n bytes of text, turning each bare LF into CR LF. *last holds
- * the previous byte written (initialise to 0) so a CR LF split across
- * calls is not doubled. Only for text: never pass escape sequences. */
-void escp_textn_crlf(FILE *out, const char *s, size_t n, int *last);
 
 /* ----- single-byte control codes ----- */
 void escp_bs(FILE *out);

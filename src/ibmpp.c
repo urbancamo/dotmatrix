@@ -16,7 +16,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 
-#include "escp_codes.h"
+#include "dm_io.h"
 #include "ibm_codes.h"
 
 #include <ctype.h>
@@ -93,7 +93,7 @@ static void cmd_raw(const char *hex)
         buf[n++] = (unsigned char)strtol(pair, NULL, 16);
         p += 2;
     }
-    escp_emit(out, buf, n);
+    dm_emit(out, buf, n);
     free(buf);
 }
 
@@ -279,7 +279,7 @@ static void usage(FILE *fp)
 int main(int argc, char **argv)
 {
     out = stdout;
-    escp_set_progname(PROG_NAME);
+    dm_set_progname(PROG_NAME);
 
     int c;
     while ((c = getopt_long(argc, argv, "ho:Vi", long_opts, NULL)) != -1) {
@@ -412,7 +412,7 @@ int main(int argc, char **argv)
                 break;
 
             case OPT_RAW:  cmd_raw(optarg); break;
-            case OPT_TEXT: escp_text(out, optarg); break;
+            case OPT_TEXT: dm_text(out, optarg); break;
             case OPT_CRLF: cmd_crlf(); break;
 
             case '?':

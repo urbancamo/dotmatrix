@@ -4,7 +4,7 @@ Every Markdown construct that `escpmd` understands maps to a fixed
 ESC/P or ESC/P 2 byte sequence. The table below is the contract: each
 row is also covered by a test case under `tests/md-cases/`.
 
-All sequences are produced through the shared `escp_codes` module —
+All sequences are produced through the `escp_codes` module —
 the same one `escp(1)` uses — so behaviour is bit-identical when you
 chain the two tools.
 
@@ -194,4 +194,4 @@ intact and only the curated subset below changes:
 | `:stuck_out_tongue:` `:tongue:`    | `:P`       |
 | `:rage:`                           | `>:O`      |
 | `:zzz:`                            | `Zzz`      |
-| …                                  | (see `src/escpmd.c` for the full table) |
+| …                                  | (see `src/md_main.c` for the full table) |
