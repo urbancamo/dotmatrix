@@ -21,6 +21,8 @@ if [ ! -x "$ESCP" ]; then
 fi
 
 CASES_FILE=${CASES_FILE:-cases.txt}
+# Bytes that --init must write (checked by the -o test below).
+INIT_HEX=${INIT_HEX:-1b40}
 PASS=0
 FAIL=0
 
@@ -82,7 +84,7 @@ fi
 # -o writes to a file.
 tmp=$(mktemp ./escp-test.XXXXXX) || exit 2
 "$ESCP" -o "$tmp" --init
-if [ "$(od -An -tx1 -v < "$tmp" | tr -d ' \n')" = "1b40" ]; then
+if [ "$(od -An -tx1 -v < "$tmp" | tr -d ' \n')" = "$INIT_HEX" ]; then
     PASS=$((PASS+1))
     echo "PASS  -o writes to file"
 else

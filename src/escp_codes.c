@@ -87,6 +87,21 @@ void escp_textn(FILE *out, const char *s, size_t n)
     if (s && n) escp_emit(out, (const unsigned char *)s, n);
 }
 
+void escp_textn_crlf(FILE *out, const char *s, size_t n, int *last)
+{
+    size_t start = 0;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (c == '\n' && *last != '\r') {
+            escp_emit(out, (const unsigned char *)s + start, i - start);
+            escp_emit1(out, '\r');
+            start = i;
+        }
+        *last = c;
+    }
+    escp_emit(out, (const unsigned char *)s + start, n - start);
+}
+
 /* ----- single-byte control codes ----- */
 
 void escp_bs(FILE *out) { escp_emit1(out, 0x08); }

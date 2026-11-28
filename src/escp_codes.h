@@ -35,6 +35,10 @@ void escp_emit_escp2_word(FILE *out, unsigned char cmd, long value);
 /* Plain text passthrough. */
 void escp_text(FILE *out, const char *s);
 void escp_textn(FILE *out, const char *s, size_t n);
+/* Write n bytes of text, turning each bare LF into CR LF. *last holds
+ * the previous byte written (initialise to 0) so a CR LF split across
+ * calls is not doubled. Only for text: never pass escape sequences. */
+void escp_textn_crlf(FILE *out, const char *s, size_t n, int *last);
 
 /* ----- single-byte control codes ----- */
 void escp_bs(FILE *out);

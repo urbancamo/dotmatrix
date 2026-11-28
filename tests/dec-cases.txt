@@ -1,0 +1,91 @@
+# decpp byte-level tests: LABEL : ARGS : EXPECTED_HEX
+# Citations: C-n = LA75 Plus manual Appendix C; RM = PPL2 Programming
+# Reference Manual (reference/la75plus/ppl2-manual/).
+
+# --- C0 controls ---
+bell : --bell : 07
+bs : --bs : 08
+ht : --ht : 09
+lf : --lf : 0a
+vt : --vt : 0b
+ff : --ff : 0c
+cr : --cr : 0d
+
+# --- reset and protocol ---
+init (DECSTR) : --init : 1b 5b 21 70
+init -i : -i : 1b 5b 21 70
+reset alias : --reset : 1b 5b 21 70
+ris : --ris : 1b 63
+protocol dec (ROCS) : --protocol dec : 1b 25 40
+protocol ibm (SOCS) : --protocol ibm : 1b 25 3d
+
+# --- pitch (DECSHORP) ---
+cpi 10 : --cpi 10 : 1b 5b 31 77
+cpi 12 : --cpi 12 : 1b 5b 32 77
+cpi 13 (13.2) : --cpi 13 : 1b 5b 33 77
+cpi 15 : --cpi 15 : 1b 5b 39 77
+cpi 16 (16.5) : --cpi 16 : 1b 5b 34 77
+cpi 17 (17.1) : --cpi 17 : 1b 5b 31 31 77
+cpi 18 : --cpi 18 : 1b 5b 31 33 77
+expanded 10 -> 5 : --expanded 10 : 1b 5b 35 77
+expanded 12 -> 6 : --expanded 12 : 1b 5b 36 77
+expanded 13 -> 6.6 : --expanded 13 : 1b 5b 37 77
+expanded 15 -> 8.25 : --expanded 15 : 1b 5b 38 77
+expanded 16 -> 8.25 : --expanded 16 : 1b 5b 38 77
+expanded 17 -> 8.55 : --expanded 17 : 1b 5b 31 32 77
+expanded 18 -> 9 : --expanded 18 : 1b 5b 31 34 77
+pitch raw : --pitch 0 : 1b 5b 30 77
+
+# --- quality (DECDEN) ---
+quality draft : --quality draft : 1b 5b 31 22 7a
+quality lq : --quality lq : 1b 5b 32 22 7a
+quality nlq : --quality nlq : 1b 5b 33 22 7a
+
+# --- SGR ---
+attrs off : --attrs-off : 1b 5b 30 6d
+bold on/off : --bold on --bold off : 1b 5b 31 6d 1b 5b 32 32 6d
+italic on/off : --italic on --italic off : 1b 5b 33 6d 1b 5b 32 33 6d
+underline on/off : --underline on --underline off : 1b 5b 34 6d 1b 5b 32 34 6d
+double underline : --double-underline on --double-underline off : 1b 5b 32 31 6d 1b 5b 32 34 6d
+strike : --strike on --strike off : 1b 5b 39 6d 1b 5b 32 39 6d
+overline : --overline on --overline off : 1b 5b 35 33 6d 1b 5b 35 35 6d
+script super : --script super : 1b 5b 3f 34 6d
+script sub : --script sub : 1b 5b 3f 35 6d
+script none : --script none : 1b 5b 3f 32 34 6d
+
+# --- page ---
+lpi 6 : --lpi 6 : 1b 5b 31 7a
+lpi 8 : --lpi 8 : 1b 5b 32 7a
+lpi 12 : --lpi 12 : 1b 5b 33 7a
+lpi 2 : --lpi 2 : 1b 5b 34 7a
+lpi 3 : --lpi 3 : 1b 5b 35 7a
+lpi 4 : --lpi 4 : 1b 5b 36 7a
+page lines 66 : --page-lines 66 : 1b 5b 36 36 74
+margins 6,75 : --margins 6,75 : 1b 5b 36 3b 37 35 73
+margins 0,80 : --margins 0,80 : 1b 5b 30 3b 38 30 73
+
+# --- modes ---
+lnm on/off : --lnm on --lnm off : 1b 5b 32 30 68 1b 5b 32 30 6c
+crnlm off : --crnlm off : 1b 5b 3f 34 30 6c
+autowrap on : --autowrap on : 1b 5b 3f 37 68
+unidirectional on : --unidirectional on : 1b 5b 3f 34 31 68
+
+# --- character sets ---
+charset latin-1 : --charset ISO-8859-1 : 1b 2d 41 1b 7e
+charset latin1 alias : --charset latin1 : 1b 2d 41 1b 7e
+charset 8859-7 : --charset iso8859-7 : 1b 2d 46 1b 7e
+charset 8859-9 : --charset ISO_8859-9 : 1b 2d 4d 1b 7e
+designate ascii G0 : --designate 0,B : 1b 28 42
+designate special graphics G2 : --designate 2,0 : 1b 2a 30
+designate technical G3 : --designate '3,>' : 1b 2b 3e
+designate dec supplemental G1 : --designate 1,%5 : 1b 29 25 35
+designate96 latin-1 G1 : --designate96 1,A : 1b 2d 41
+designate96 G3 : --designate96 3,A : 1b 2f 41
+shifts : --ls0 --ls1 --ls1r --ss2 --ss3 : 0f 0e 1b 7e 1b 4e 1b 4f
+ss2 line char : --ss2 --text q : 1b 4e 71
+
+# --- misc ---
+text : --text Hello : 48 65 6c 6c 6f
+raw : --raw '1B 5B 21 70' : 1b 5b 21 70
+crlf : --crlf < ibm-crlf.in : 61 0d 0a 62 0d 0a 63 0d 0a
+order : --init --italic on --text Hi --italic off --cr --lf : 1b 5b 21 70 1b 5b 33 6d 48 69 1b 5b 32 33 6d 0d 0a

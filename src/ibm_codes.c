@@ -171,17 +171,7 @@ void ibm_char_set_2(FILE *out) { escp_emit2(out, ESC, '6'); }
 
 void ibm_textn_crlf(FILE *out, const char *s, size_t n, int *last)
 {
-    size_t start = 0;
-    for (size_t i = 0; i < n; i++) {
-        unsigned char c = (unsigned char)s[i];
-        if (c == '\n' && *last != '\r') {
-            escp_emit(out, (const unsigned char *)s + start, i - start);
-            escp_emit1(out, '\r');
-            start = i;
-        }
-        *last = c;
-    }
-    escp_emit(out, (const unsigned char *)s + start, n - start);
+    escp_textn_crlf(out, s, n, last);
 }
 
 /* ----- string mappers ----- */

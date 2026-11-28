@@ -1,10 +1,10 @@
-# Portable POSIX Makefile for the escp, escpmd, ibmpp and ibmppmd utilities.
+# Portable POSIX Makefile for the escp, escpmd, ibmpp, ibmppmd and decpp utilities.
 #
 # Tested on macOS (clang), Linux (gcc/clang), FreeBSD and OpenBSD.
 # Uses only features defined by POSIX.1-2008, so it works with both BSD
 # make and GNU make.
 
-PROGS      = escp escpmd ibmpp ibmppmd
+PROGS      = escp escpmd ibmpp ibmppmd decpp
 SRCDIR     = src
 VENDORDIR  = src/vendor
 BINDIR     = bin
@@ -37,8 +37,10 @@ MD_ESCP_OBJ = $(SRCDIR)/md_escp.o
 MD_IBM_OBJ  = $(SRCDIR)/md_ibm.o
 IBM_OBJ    = $(SRCDIR)/ibm_codes.o
 IBMPP_OBJ  = $(SRCDIR)/ibmpp.o
+DEC_OBJ    = $(SRCDIR)/dec_codes.o
+DECPP_OBJ  = $(SRCDIR)/decpp.o
 
-all: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd
+all: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(BINDIR)/decpp
 
 $(BINDIR)/escp: $(ESCP_OBJ) $(CORE_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCP_OBJ) $(CORE_OBJ)
@@ -52,6 +54,9 @@ $(BINDIR)/ibmpp: $(IBMPP_OBJ) $(IBM_OBJ) $(CORE_OBJ) | $(BINDIR)
 $(BINDIR)/ibmppmd: $(ESCPMD_OBJ) $(MD_IBM_OBJ) $(IBM_OBJ) $(CORE_OBJ) $(MD4C_OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(ESCPMD_OBJ) $(MD_IBM_OBJ) $(IBM_OBJ) $(CORE_OBJ) $(MD4C_OBJ) $(ICONV_LIBS)
 
+$(BINDIR)/decpp: $(DECPP_OBJ) $(DEC_OBJ) $(CORE_OBJ) | $(BINDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(DECPP_OBJ) $(DEC_OBJ) $(CORE_OBJ)
+
 $(SRCDIR)/escp.o: $(SRCDIR)/escp.c $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/escp.c
 
@@ -63,6 +68,12 @@ $(SRCDIR)/ibm_codes.o: $(SRCDIR)/ibm_codes.c $(SRCDIR)/ibm_codes.h $(SRCDIR)/esc
 
 $(SRCDIR)/ibmpp.o: $(SRCDIR)/ibmpp.c $(SRCDIR)/ibm_codes.h $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/ibmpp.c
+
+$(SRCDIR)/dec_codes.o: $(SRCDIR)/dec_codes.c $(SRCDIR)/dec_codes.h $(SRCDIR)/escp_codes.h
+	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/dec_codes.c
+
+$(SRCDIR)/decpp.o: $(SRCDIR)/decpp.c $(SRCDIR)/dec_codes.h $(SRCDIR)/escp_codes.h
+	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/decpp.c
 
 $(SRCDIR)/md_escp.o: $(SRCDIR)/md_escp.c $(SRCDIR)/md_printer.h $(SRCDIR)/escp_codes.h
 	$(CC) $(STD) $(WARNINGS) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(SRCDIR)/md_escp.c
@@ -87,11 +98,12 @@ clean:
 	rm -f $(TESTDIR)/md-cases/*.actual $(TESTDIR)/md-cases/*.tmp
 	rm -f $(TESTDIR)/ibmmd-cases/*.actual $(TESTDIR)/ibmmd-cases/*.tmp
 
-test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd
+test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(BINDIR)/decpp
 	@cd $(TESTDIR) && ESCP=../$(BINDIR)/escp sh ./run.sh
 	@cd $(TESTDIR) && ESCPMD=../$(BINDIR)/escpmd sh ./run-md.sh
 	@cd $(TESTDIR) && ESCP=../$(BINDIR)/ibmpp CASES_FILE=ibm-cases.txt sh ./run.sh
 	@cd $(TESTDIR) && ESCPMD=../$(BINDIR)/ibmppmd CASE_DIR=ibmmd-cases NL=0d0a sh ./run-md.sh
+	@cd $(TESTDIR) && ESCP=../$(BINDIR)/decpp CASES_FILE=dec-cases.txt INIT_HEX=1b5b2170 sh ./run.sh
 
 # Regenerate the plain-text (.txt) companions of the md-cases fixtures.
 txt:
