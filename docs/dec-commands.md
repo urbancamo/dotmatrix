@@ -171,7 +171,10 @@ GR in one go (`ESC - A ESC ~` for ISO-8859-1).
 
 - Fonts (SGR 10-19 typestyles), DECDLD downline-loaded fonts.
 - Colour (SGR 30-39): not tested on a colour ribbon.
-- Sixel graphics, tabs (DECHTS etc.), reports (DSR, DA, DECFSR).
+- Tabs (DECHTS etc.), reports (DSR, DA, DECFSR).
+- Sixel graphics (RM chapter 5) in `decpp`/`decppmd`. `tools/pbm2sixel.py`
+  converts a PBM bitmap to sixels and `tests/dec-sixeltest.py` prints a
+  sixel test page; see the second table in section 10.
 - 8-bit C1 controls: everything is sent in 7-bit form.
 
 ## 10. To confirm on the LA75 Plus
@@ -198,3 +201,18 @@ Check these items in particular:
 | DEC Technical via SS3               | Arrows, `≤ ≥ ≠ √ ∑ π` and the Greek line are correct               |        |
 | ISO Latin-1 in GR                   | `é ñ ß ©` and the rest of the Latin-1 line are correct             |        |
 | Colour (`COLOR=1`)                  | SGR 31-36 print in colour with a colour ribbon                     |        |
+
+`tests/dec-sixeltest.py` prints a sixel graphics page (RM chapter 5).
+Each test is numbered on the page:
+
+| Item                                | What to look for                                                   | Result |
+|-------------------------------------|--------------------------------------------------------------------|--------|
+| 1. Sixel bit order                  | Short lines slope down to the right (`\\\\`), bit 0 at the top     |        |
+| 2. DECGRI, DECGCR, start position   | Three equal 1" bars from the 2" mark; the `$` bar is solid         |        |
+| 3. Ps1 grid macros 0-9              | Bar widths 1.0, 1.0, 0.4, 0.6 ... 1.8" (RM Table 5-1)              |        |
+| 4. Pn3 4 + DECGRA 1:1 (180 dpi)     | A 1" square with a round circle (0.1" = Pn3 read as centipoints)   |        |
+| 5. DECGRA 2:1                       | 0.5" wide, 1" tall                                                 |        |
+| 6. Grey ramp                        | Nine even steps, no banding between head passes                    |        |
+| 7. Mandelbrot picture               | 4 x 2.5", text resumes below it                                    |        |
+| 8. DECGCI colour (`--color`)        | Seven colour squares with a colour ribbon                          |        |
+| 9. Test card (`dec-sixel-image.sh`) | 6 x 4"; round circles, 1-8 dot lines distinct, smooth gradients    |        |
