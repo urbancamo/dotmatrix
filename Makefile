@@ -120,6 +120,7 @@ test: $(BINDIR)/escp $(BINDIR)/escpmd $(BINDIR)/ibmpp $(BINDIR)/ibmppmd $(BINDIR
 	@cd $(TESTDIR) && ESCPMD=../$(BINDIR)/ibmppmd CASE_DIR=ibmmd-cases NL=0d0a sh ./run-md.sh
 	@cd $(TESTDIR) && ESCP=../$(BINDIR)/decpp CASES_FILE=dec-cases.txt INIT_HEX=1b5b2170 sh ./run.sh
 	@cd $(TESTDIR) && ESCPMD=../$(BINDIR)/decppmd CASE_DIR=decmd-cases NL=0d0a sh ./run-md.sh
+	@cd $(TESTDIR) && sh ./run-sixel.sh
 
 # Regenerate the plain-text (.txt) companions of the md-cases fixtures.
 txt:

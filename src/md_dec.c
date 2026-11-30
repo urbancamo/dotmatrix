@@ -13,7 +13,8 @@
  *   - every pitch change resets the margins (RM 7-46), so the backend
  *     tracks the pitch and re-sends DECSLRM, scaled to the new pitch;
  *   - text is ISO 8859 (GR), and characters it lacks can come from DEC
- *     Special Graphics (G2, SS2) or DEC Technical (G3, SS3).
+ *     Special Graphics (G2, SS2) or DEC Technical (G3, SS3);
+ *   - --colour, for the colour ribbon (dec_colour: SGR 30-36).
  */
 
 #include "md_printer.h"
@@ -343,6 +344,7 @@ const md_printer_t md_printer = {
     .condensed         = condensed,
     .strike            = dec_strike,
     .link              = link,
+    .colour            = dec_colour,
 
     .encode_char       = encode_char,
 

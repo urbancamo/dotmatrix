@@ -130,6 +130,11 @@ Expand emoji shortcodes such as \fB:smile:\fR to ASCII.
 .B \-\-link\-urls
 Also print \fB" (url)"\fR after the text of explicit links.
 .TP
+.B \-\-colour
+For the colour ribbon (LA75R\-KC): link text in blue, H1 headings in
+red, H2 in green and H3 in magenta (SGR 30\(en36).  \fB\-\-color\fR is
+an alias.  Without it no colour is sent.
+.TP
 .B \-h, \-\-help
 Print usage and exit.
 .TP
@@ -143,6 +148,7 @@ except:
 \fBHeadings\fR
 H1 and H2 = expanded pitch (DECSHORP) + bold; double\(hywidth text
 counts two columns when wrapping.  H3 = bold + underline.
+With \fB\-\-colour\fR, H1 is red, H2 green and H3 magenta.
 .TP
 \fBInline emphasis\fR
 \fB**strong**\fR \(rA bold (SGR 1).  \fB*emphasis*\fR \(rA slant
@@ -153,6 +159,8 @@ Double underline (SGR 21), so links stand apart from underlined text.
 Inside bold text, H3 headings included, links have a single underline
 (SGR 4) instead: on the LA75 Plus, bold with double underline prints
 the rest of the line about 3\ mm lower.
+With \fB\-\-colour\fR, link text is blue; inside a heading the heading
+colour returns after the link.  Links in table cells are not styled.
 .TP
 \fBCode\fR
 17.1 cpi and draft; afterwards the body pitch and quality are restored.

@@ -96,6 +96,22 @@ typedef enum {
 } dec_script_t;
 void dec_script(FILE *out, int s);
 
+/* Text colour with the colour ribbon (LA75R-KC). Neither the LA75 Plus
+ * manual nor the PPL2 RM documents a text-colour command in DEC mode;
+ * this is ANSI SGR 30 + c, as used by other DEC colour printers. Black
+ * is SGR 30, not 39 (default colour), in case only 30-37 are known.
+ * Unconfirmed on hardware: see requirements/la75-colour/. */
+typedef enum {
+    DEC_COLOUR_BLACK   = 0,                       /* SGR 30 */
+    DEC_COLOUR_RED     = 1,                       /* SGR 31 */
+    DEC_COLOUR_GREEN   = 2,                       /* SGR 32 */
+    DEC_COLOUR_YELLOW  = 3,                       /* SGR 33 */
+    DEC_COLOUR_BLUE    = 4,                       /* SGR 34 */
+    DEC_COLOUR_MAGENTA = 5,                       /* SGR 35 */
+    DEC_COLOUR_CYAN    = 6                        /* SGR 36 */
+} dec_colour_t;
+void dec_colour(FILE *out, int c);
+
 /* ----- character sets (C-7, C-11; RM 7-69, 7-73) ----- */
 /* SCS: designate a 94-character set into G0..G3 (ESC ( ) * + final) or
  * a 96-character set into G1..G3 (ESC - . / final). `final` is the
@@ -119,5 +135,6 @@ const char *dec_iso8859_final(const char *charset);
 /* ----- string mappers (return -1 on unknown name) ----- */
 int dec_quality_from_name(const char *name);      /* draft|lq|nlq */
 int dec_script_from_name(const char *name);       /* super|sub|none */
+int dec_colour_from_name(const char *name);       /* black|red|green|yellow|blue|magenta|cyan */
 
 #endif /* DEC_CODES_H */

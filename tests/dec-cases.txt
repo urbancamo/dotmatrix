@@ -53,6 +53,16 @@ script super : --script super : 1b 5b 3f 34 6d
 script sub : --script sub : 1b 5b 3f 35 6d
 script none : --script none : 1b 5b 3f 32 34 6d
 
+# --- colour (SGR 30-36; not in App. C or the RM: see requirements/la75-colour) ---
+colour black : --colour black : 1b 5b 33 30 6d
+colour red : --colour red : 1b 5b 33 31 6d
+colour green : --colour green : 1b 5b 33 32 6d
+colour yellow : --colour yellow : 1b 5b 33 33 6d
+colour blue : --colour blue : 1b 5b 33 34 6d
+colour magenta : --colour magenta : 1b 5b 33 35 6d
+colour cyan : --colour cyan : 1b 5b 33 36 6d
+color alias : --color blue : 1b 5b 33 34 6d
+
 # --- page ---
 lpi 6 : --lpi 6 : 1b 5b 31 7a
 lpi 8 : --lpi 8 : 1b 5b 32 7a

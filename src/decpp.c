@@ -146,7 +146,7 @@ enum {
     OPT_INIT, OPT_RIS, OPT_PROTOCOL,
     OPT_CPI, OPT_EXPANDED, OPT_PITCH, OPT_QUALITY,
     OPT_BOLD, OPT_ITALIC, OPT_UNDERLINE, OPT_DOUBLE_UNDERLINE, OPT_STRIKE,
-    OPT_OVERLINE, OPT_SCRIPT, OPT_ATTRS_OFF,
+    OPT_OVERLINE, OPT_SCRIPT, OPT_ATTRS_OFF, OPT_COLOUR,
     OPT_LPI, OPT_PAGE_LINES, OPT_MARGINS,
     OPT_LNM, OPT_CRNLM, OPT_AUTOWRAP, OPT_UNIDIRECTIONAL,
     OPT_CHARSET, OPT_DESIGNATE, OPT_DESIGNATE96,
@@ -181,6 +181,8 @@ static const struct option long_opts[] = {
     { "overline",         required_argument, 0, OPT_OVERLINE },
     { "script",           required_argument, 0, OPT_SCRIPT },
     { "attrs-off",        no_argument,       0, OPT_ATTRS_OFF },
+    { "colour",           required_argument, 0, OPT_COLOUR },
+    { "color",            required_argument, 0, OPT_COLOUR },
 
     { "lpi",              required_argument, 0, OPT_LPI },
     { "page-lines",       required_argument, 0, OPT_PAGE_LINES },
@@ -241,6 +243,8 @@ static void usage(FILE *fp)
 "  --bold on|off            --italic on|off        --underline on|off\n"
 "  --double-underline on|off  --strike on|off      --overline on|off\n"
 "  --script super|sub|none  --attrs-off\n"
+"  --colour NAME            SGR 30-36, colour ribbon: black|red|green|\n"
+"                           yellow|blue|magenta|cyan (alias --color)\n"
 "\n"
 "Page:\n"
 "  --lpi 2|3|4|6|8|12       DECVERP\n"
@@ -341,6 +345,12 @@ int main(int argc, char **argv)
                 break;
             }
             case OPT_ATTRS_OFF: dec_attrs_off(out); break;
+            case OPT_COLOUR: {
+                int col = dec_colour_from_name(optarg);
+                if (col < 0) die("--colour: expected black|red|green|yellow|blue|magenta|cyan, got '%s'", optarg);
+                dec_colour(out, col);
+                break;
+            }
 
             case OPT_LPI: {
                 int lpi = (int)parse_long(optarg, 1, 99, "--lpi");

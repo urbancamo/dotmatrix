@@ -24,6 +24,17 @@
 #include <stdio.h>
 
 /* Body style chosen on the command line; the prologue establishes it. */
+/* Text colours for the optional colour hook, in ANSI order. */
+typedef enum {
+    MD_COLOUR_BLACK   = 0,
+    MD_COLOUR_RED     = 1,
+    MD_COLOUR_GREEN   = 2,
+    MD_COLOUR_YELLOW  = 3,
+    MD_COLOUR_BLUE    = 4,
+    MD_COLOUR_MAGENTA = 5,
+    MD_COLOUR_CYAN    = 6
+} md_colour_t;
+
 typedef struct {
     int cpi;
     int font;            /* backend font id; ignored when font == NULL */
@@ -90,6 +101,9 @@ typedef struct {
     void (*strike)(FILE *out, int on);
     /* Optional: link text. NULL: underline. */
     void (*link)(FILE *out, int on);
+    /* Optional: select a text colour (md_colour_t), used only with
+     * --colour. NULL: --colour is rejected. */
+    void (*colour)(FILE *out, int colour);
 
     /* ----- characters ----- */
     /* Optional: print a character the output charset lacks. Called for

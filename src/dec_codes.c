@@ -169,6 +169,7 @@ void dec_underline(FILE *out, int on)        { sgr(out, on ? 4 : 24); }
 void dec_double_underline(FILE *out, int on) { sgr(out, on ? 21 : 24); }
 void dec_strike(FILE *out, int on)           { sgr(out, on ? 9 : 29); }
 void dec_overline(FILE *out, int on)         { sgr(out, on ? 53 : 55); }
+void dec_colour(FILE *out, int c)            { sgr(out, 30 + (c >= 0 && c <= 6 ? c : 0)); }
 
 void dec_script(FILE *out, int s)
 {
@@ -255,5 +256,15 @@ int dec_script_from_name(const char *name)
     if (strcmp(name, "super") == 0) return DEC_SCRIPT_SUPER;
     if (strcmp(name, "sub")   == 0) return DEC_SCRIPT_SUB;
     if (strcmp(name, "none")  == 0) return DEC_SCRIPT_NONE;
+    return -1;
+}
+
+int dec_colour_from_name(const char *name)
+{
+    static const char *const names[] = {
+        "black", "red", "green", "yellow", "blue", "magenta", "cyan"
+    };
+    for (int i = 0; i < (int)(sizeof names / sizeof names[0]); i++)
+        if (strcmp(name, names[i]) == 0) return i;
     return -1;
 }

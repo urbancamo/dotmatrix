@@ -1,0 +1,21 @@
+# decppmd --no-init --no-ff --colour < colour-links.md
+# Links are blue; inside a heading the heading colour comes back after
+# the link; links in table cells are not styled.
+53 65 65 20 74 68 65 20                         # 'See the '
+1b 5b 32 31 6d 1b 5b 33 34 6d                   # double underline, SGR 34 blue
+6d 61 6e 75 61 6c                               # 'manual'
+1b 5b 33 30 6d 1b 5b 32 34 6d                   # SGR 30 black, underline off
+20 6e 6f 77 2e 0d 0a 0d 0a                      # ' now.' CR LF, blank line
+1b 5b 33 32 6d                                  # SGR 32  green (H2)
+1b 5b 35 77 1b 5b 31 6d                         # DECSHORP 5, bold
+52 65 61 64 20                                  # 'Read '
+1b 5b 34 6d 1b 5b 33 34 6d                      # single underline (bold), blue
+74 68 69 73                                     # 'this'
+1b 5b 33 32 6d 1b 5b 32 34 6d                   # back to green, underline off
+20 66 69 72 73 74 0d 0a                         # ' first'
+1b 5b 32 32 6d 1b 5b 31 77                      # bold off, DECSHORP 1
+1b 5b 33 30 6d 0d 0a                            # SGR 30, blank line
+1b 5b 31 6d 61 1b 5b 32 32 6d 20 7c 20          # table header 'a | '
+1b 5b 31 6d 62 1b 5b 32 32 6d 0d 0a             # 'b'
+1b 5b 31 6d 2d 2d 2d 2d 2d 1b 5b 32 32 6d 0d 0a # '-----'
+78 20 7c 20 7a 0d 0a                            # 'x | z' (no link colour)

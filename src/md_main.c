@@ -42,6 +42,7 @@ static const md_printer_t *const P = &md_printer;
 #define PROG_NAME    (P->prog_name)
 
 #define MAX_LIST_DEPTH 16
+#define MAX_COLOUR_DEPTH 8
 #define MAX_INDENT     16
 #define HR_DEFAULT     72
 
@@ -133,6 +134,7 @@ typedef struct {
     int  page_width;      /* derived; 0 = no software wrap */
     int  smileys;
     int  link_urls;
+    int  colour;          /* --colour: headings and links in colour */
     const char *charset;
 
     /* UTF-8 → target-charset conversion */
@@ -162,6 +164,11 @@ typedef struct {
     int  strike_depth;
     int  link_depth;
     int  draft_depth;
+
+    /* --colour: colour in effect and the ones to go back to */
+    int  colour_now;
+    int  colour_stack[MAX_COLOUR_DEPTH];
+    int  colour_depth;
 
     /* block state */
     int  in_code_block;
@@ -419,6 +426,44 @@ static void pop_link(state_t *s)
 {
     if (!P->link) { pop_underline(s); return; }
     if (--s->link_depth == 0) { P->link(s->staging, 0); drain_staging(s); }
+}
+
+/* Colour (--colour only). A stack, so a link inside a heading gets its
+ * own colour and the heading's comes back after it. Only changes are
+ * sent. Pushes beyond MAX_COLOUR_DEPTH keep the colour on pop. */
+static void set_colour(state_t *s, int c)
+{
+    if (c == s->colour_now) return;
+    s->colour_now = c;
+    P->colour(s->staging, c);
+    drain_staging(s);
+}
+static void push_colour(state_t *s, int c)
+{
+    if (!s->colour) return;
+    if (s->colour_depth < MAX_COLOUR_DEPTH)
+        s->colour_stack[s->colour_depth] = s->colour_now;
+    s->colour_depth++;
+    set_colour(s, c);
+}
+static void pop_colour(state_t *s)
+{
+    if (!s->colour || s->colour_depth == 0) return;
+    if (--s->colour_depth < MAX_COLOUR_DEPTH)
+        set_colour(s, s->colour_stack[s->colour_depth]);
+}
+
+/* Heading colour with --colour: H1 red, H2 green, H3 magenta; -1 for
+ * H4-H6, which stay black. Blue is kept for links; yellow and cyan are
+ * too pale on paper for text. */
+static int heading_colour(int level)
+{
+    switch (level) {
+        case 1:  return MD_COLOUR_RED;
+        case 2:  return MD_COLOUR_GREEN;
+        case 3:  return MD_COLOUR_MAGENTA;
+        default: return -1;
+    }
 }
 
 /* Printers without italic (the X24E) underline instead. Sharing the
@@ -1429,6 +1474,8 @@ static int cb_enter_block(MD_BLOCKTYPE type, void *detail, void *userdata)
             flush_blanks(s);
             end_line(s);
             s->heading_level = (int)d->level;
+            if (heading_colour(s->heading_level) >= 0)
+                push_colour(s, heading_colour(s->heading_level));
             if (d->level == 1) {
                 push_double_width(s);
                 push_double_height(s);
@@ -1544,6 +1591,8 @@ static int cb_leave_block(MD_BLOCKTYPE type, void *detail, void *userdata)
             } else {
                 pop_bold(s);
             }
+            if (heading_colour(s->heading_level) >= 0)
+                pop_colour(s);
             s->heading_level  = 0;
             s->pending_blanks = 1;
             break;
@@ -1612,7 +1661,10 @@ static int cb_enter_span(MD_SPANTYPE type, void *detail, void *userdata)
             memcpy(s->link_href, d->href.text, L);
             s->link_href[L] = 0;
             s->link_href_len = L;
-            if (!s->table.in_table) push_link(s);
+            if (!s->table.in_table) {
+                push_link(s);
+                push_colour(s, MD_COLOUR_BLUE);
+            }
             break;
         }
         case MD_SPAN_IMG:
@@ -1639,7 +1691,10 @@ static int cb_leave_span(MD_SPANTYPE type, void *detail, void *userdata)
             pop_courier(s);
             break;
         case MD_SPAN_A:
-            if (!s->table.in_table) pop_link(s);
+            if (!s->table.in_table) {
+                pop_colour(s);
+                pop_link(s);
+            }
             if (s->link_urls && s->link_active && !s->link_is_autolink
                     && s->link_href_len > 0) {
                 emit_text(s, " (", 2);
@@ -1780,15 +1835,21 @@ static void usage(FILE *fp)
 "                        CP437, US-ASCII, etc.\n"
 "      --smileys         expand :shortcode: emoji to ASCII (:smile: -> :))\n"
 "      --link-urls       after the underlined link text, also print\n"
-"                        \" (url)\" for non-autolink references\n"
+"                        \" (url)\" for non-autolink references\n",
+        P->quality_help ? P->quality_help : "draft|lq",
+        P->default_charset);
+    if (P->colour)
+        fprintf(fp,
+"      --colour          colour ribbon: links in blue, H1 red, H2 green,\n"
+"                        H3 magenta (alias --color)\n");
+    fprintf(fp,
 "  -h, --help            this help\n"
 "  -V, --version         print version\n"
 "\n"
 "Examples:\n"
 "  %s README.md | lp -d %s\n"
 "  cat doc.md | %s --cpi 12 --quality lq > %s.bin\n",
-        P->quality_help ? P->quality_help : "draft|lq",
-        P->default_charset, PROG_NAME, P->example_printer,
+        PROG_NAME, P->example_printer,
         PROG_NAME, P->example_printer);
 }
 
@@ -1802,7 +1863,8 @@ enum {
     OPT_PAGE_WIDTH,
     OPT_CHARSET,
     OPT_SMILEYS,
-    OPT_LINK_URLS
+    OPT_LINK_URLS,
+    OPT_COLOUR
 };
 
 static const struct option long_opts[] = {
@@ -1819,6 +1881,8 @@ static const struct option long_opts[] = {
     { "charset",      required_argument, 0, OPT_CHARSET },
     { "smileys",      no_argument,       0, OPT_SMILEYS },
     { "link-urls",    no_argument,       0, OPT_LINK_URLS },
+    { "colour",       no_argument,       0, OPT_COLOUR },
+    { "color",        no_argument,       0, OPT_COLOUR },
     { "help",         no_argument,       0, 'h' },
     { "version",      no_argument,       0, 'V' },
     { 0, 0, 0, 0 }
@@ -1905,6 +1969,11 @@ int main(int argc, char **argv)
                 break;
             case OPT_LINK_URLS:
                 s.link_urls = 1;
+                break;
+            case OPT_COLOUR:
+                if (!P->colour)
+                    die("--colour: this printer has no colour support");
+                s.colour = 1;
                 break;
             case '?':
             default:
