@@ -25,7 +25,7 @@ The command table is in [dec-commands.md](dec-commands.md) section 5.
 
 ```sh
 decppmd --colour README.md | lp -d la75
-decpp --init --colour red --text "Red text" --colour black --crlf --ff > /dev/lp0
+decpp --init --colour red --text "Red text" --colour black --cr --lf --ff > /dev/lp0
 COLOUR=1 sh tests/dec-sixel-image.sh photo.jpg > /dev/lp0
 ```
 
