@@ -202,6 +202,7 @@ COLOUR=1 sh tests/dec-sixel-image.sh photo.jpg > /dev/lp0
   H1/H2/H3 headings in red/green/magenta, and `decpp --colour NAME`
   selects a text colour. The manuals don't document text colour in DEC
   mode; these use ANSI SGR 30-36, still to be confirmed on the printer.
+  See [docs/la75-colour.md](docs/la75-colour.md).
 
 [docs/dec-commands.md](docs/dec-commands.md) lists every command with
 its CLI option, its table in Appendix C of the
