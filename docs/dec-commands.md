@@ -105,8 +105,15 @@ never mixed with standard ones in one sequence.
 | 9 / 29       | Strike-through      | `--strike on\|off`        |
 | 53 / 55      | Overline            | `--overline on\|off`      |
 | ?4, ?5 / ?24 | Superscript, subscript / off | `--script super\|sub\|none` |
+| 30-36        | Text colour: black, red, green, yellow, blue, magenta, cyan | `--colour NAME` |
 
 24 ends single and double underline alike.
+
+Colour needs the colour ribbon (LA75R-KC). Neither Appendix C nor the
+RM documents a text-colour command in DEC mode; SGR 30-36 is the ANSI
+choice other DEC colour printers use, and is still to be confirmed on
+the LA75 Plus (section 10). Black is SGR 30, not 39, in case only 30-37
+are known.
 
 [cm-sgr]: ../reference/la75plus/ppl2-manual/chapter-7-command-dictionary.md#cmd-sgr
 
@@ -155,7 +162,11 @@ GR in one go (`ESC - A ESC ~` for ISO-8859-1).
 - **End:** FF, then SGR 0. Not DECSTR: its conditional form feed would
   eject the page after `--no-ff`.
 - **Headings:** H1 and H2 are the expanded pitch + bold (there is no
-  double height); H3 is bold + underline.
+  double height); H3 is bold + underline. With `--colour`, H1 is red,
+  H2 green and H3 magenta; H4-H6 stay black.
+- **Colour (`--colour`):** link text is blue (SGR 34). A link inside a
+  heading goes back to the heading's colour after it; links in table
+  cells are not coloured. Without `--colour` no colour is ever sent.
 - **Spans:** emphasis = slant, `~~strike~~` = strike-through, link text
   = double underline, but single underline inside bold text, H3 included:
   on the LA75 Plus bold with double underline prints the rest of the line
@@ -172,11 +183,11 @@ GR in one go (`ESC - A ESC ~` for ISO-8859-1).
 ## 9. Not supported
 
 - Fonts (SGR 10-19 typestyles), DECDLD downline-loaded fonts.
-- Colour (SGR 30-39): not tested on a colour ribbon.
 - Tabs (DECHTS etc.), reports (DSR, DA, DECFSR).
 - Sixel graphics (RM chapter 5) in `decpp`/`decppmd`. `tools/pbm2sixel.py`
-  converts a PBM bitmap to sixels and `tests/dec-sixeltest.py` prints a
-  sixel test page; see the second table in section 10.
+  converts a PBM bitmap to sixels (with `--colour`, a PPM to DECGCI
+  colour sixels) and `tests/dec-sixeltest.py` prints a sixel test page;
+  see the second table in section 10.
 - 8-bit C1 controls: everything is sent in 7-bit form.
 
 ## 10. To confirm on the LA75 Plus
@@ -203,6 +214,8 @@ Check these items in particular:
 | DEC Technical via SS3               | Arrows, `≤ ≥ ≠ √ ∑ π` and the Greek line are correct               |        |
 | ISO Latin-1 in GR                   | `é ñ ß ©` and the rest of the Latin-1 line are correct             |        |
 | Colour (`COLOR=1`)                  | SGR 31-36 print in colour with a colour ribbon                     |        |
+| Colour back to black (`COLOR=1`)    | After blue, both SGR 30 and SGR 39 print black                     |        |
+| `decppmd --colour` (`COLOR=1`)      | Green heading with a blue link, then green again; blue body link   |        |
 
 `tests/dec-sixeltest.py` prints a sixel graphics page (RM chapter 5).
 Each test is numbered on the page:
@@ -218,3 +231,4 @@ Each test is numbered on the page:
 | 7. Mandelbrot picture               | 4 x 2.5", text resumes below it                                    | OK     |
 | 8. DECGCI colour (`--color`)        | Seven colour squares with a colour ribbon                          |        |
 | 9. Test card (`dec-sixel-image.sh`) | 6 x 4"; round circles, 1-8 dot lines distinct, smooth gradients    | OK     |
+| 10. Colour image (`COLOUR=1 dec-sixel-image.sh IMAGE`) | Recognisable colours, passes line up, no smearing of black into yellow | |

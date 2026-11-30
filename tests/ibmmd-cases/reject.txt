@@ -1,0 +1,3 @@
+# Arguments ibmppmd must refuse.
+--colour
+--color

@@ -1,0 +1,21 @@
+# decppmd --no-init --no-ff --colour < colour-headings.md
+# H1 red, H2 green, H3 magenta, H4 black (no colour change).
+1b 5b 33 31 6d                                  # SGR 31  red
+1b 5b 35 77 1b 5b 31 6d                         # DECSHORP 5 (expanded), bold
+48 65 61 64 69 6e 67 20 6f 6e 65 0d 0a          # 'Heading one' CR LF
+1b 5b 32 32 6d 1b 5b 31 77                      # bold off, DECSHORP 1
+1b 5b 33 30 6d 0d 0a                            # SGR 30  black, blank line
+1b 5b 33 32 6d                                  # SGR 32  green
+1b 5b 35 77 1b 5b 31 6d                         # DECSHORP 5, bold
+48 65 61 64 69 6e 67 20 74 77 6f 0d 0a          # 'Heading two'
+1b 5b 32 32 6d 1b 5b 31 77                      # bold off, DECSHORP 1
+1b 5b 33 30 6d 0d 0a                            # SGR 30, blank line
+1b 5b 33 35 6d                                  # SGR 35  magenta
+1b 5b 31 6d 1b 5b 34 6d                         # bold, underline
+48 65 61 64 69 6e 67 20 74 68 72 65 65 0d 0a    # 'Heading three'
+1b 5b 32 34 6d 1b 5b 32 32 6d                   # underline off, bold off
+1b 5b 33 30 6d 0d 0a                            # SGR 30, blank line
+1b 5b 31 6d                                     # bold (H4: no colour)
+48 65 61 64 69 6e 67 20 66 6f 75 72 0d 0a       # 'Heading four'
+1b 5b 32 32 6d 0d 0a                            # bold off, blank line
+42 6f 64 79 2e 0d 0a                            # 'Body.'

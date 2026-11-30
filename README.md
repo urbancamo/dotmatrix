@@ -179,6 +179,10 @@ decpp --init --charset ISO-8859-1 --cpi 12 --crlf --ff < notes.txt > /dev/lp0
 
 # A Markdown document.
 decppmd README.md | lp -d la75
+
+# With the colour ribbon: blue links, coloured headings, a colour picture.
+decppmd --colour README.md | lp -d la75
+COLOUR=1 sh tests/dec-sixel-image.sh photo.jpg > /dev/lp0
 ```
 
 - `decpp --init` (and the `decppmd` prologue) sends DECSTR, which also
@@ -194,6 +198,10 @@ decppmd README.md | lp -d la75
 - Headings use double-width pitch (there is no double height), links are
   double-underlined (single inside bold text), and wide tables step through 12, 13.2, 15, 16.5,
   17.1 and 18 cpi.
+- With the colour ribbon, `decppmd --colour` prints links in blue and
+  H1/H2/H3 headings in red/green/magenta, and `decpp --colour NAME`
+  selects a text colour. The manuals don't document text colour in DEC
+  mode; these use ANSI SGR 30-36, still to be confirmed on the printer.
 
 [docs/dec-commands.md](docs/dec-commands.md) lists every command with
 its CLI option, its table in Appendix C of the
@@ -203,7 +211,8 @@ and its entry in the
 `tests/dec-testpage.sh` prints a page for checking a real printer, and
 `tests/dec-sixeltest.py` a sixel graphics page. `tests/dec-sixel-image.sh`
 prints a test card, or any image given as an argument, in sixels
-(`tools/pbm2sixel.py` converts a PBM bitmap). Run
+(`tools/pbm2sixel.py` converts a PBM bitmap); with `COLOUR=1` the image
+is printed in colour (DECGCI, 8-colour palette). Run
 `man decpp` / `man decppmd` for the option reference.
 
 ## License

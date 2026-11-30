@@ -1,0 +1,3 @@
+# Arguments escpmd must refuse.
+--colour
+--color

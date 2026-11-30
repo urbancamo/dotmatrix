@@ -139,6 +139,13 @@ if [ "${COLOR:-0}" = 1 ]; then
         "$P" --raw "1b 5b $(printf '%s' "$n" | od -An -tx1 | tr -d ' \n') 6d" --text "${c#*:} "
     done
     "$P" --raw "1b 5b 33 39 6d" --cr --lf
+    "$P" --colour blue --text "Blue, " --colour black --text "then black (SGR 30)" --cr --lf
+    "$P" --colour blue --text "Blue, " --raw "1b 5b 33 39 6d" --text "then black (SGR 39)" --cr --lf
+    "$MD" --no-init --no-ff --colour <<'EOF'
+## decppmd --colour: green heading, [blue link](x), green again
+
+Body text in black with a [blue link](x).
+EOF
     blank
 fi
 
