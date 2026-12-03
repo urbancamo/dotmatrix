@@ -217,6 +217,19 @@ Check these items in particular:
 | Colour back to black (`COLOR=1`)    | After blue, both SGR 30 and SGR 39 print black                     |        |
 | `decppmd --colour` (`COLOR=1`)      | Green heading with a blue link, then green again; blue body link   |        |
 
+`tests/dec-charmap.py` prints a character conversion chart: the DEC
+character sets by code position, then Unicode block by block with what
+`decppmd` prints for each character and the route taken (`--charset`
+set, DEC Special Graphics, DEC Technical, iconv fallback or `?`). It
+probes `bin/decppmd`, so it always matches the build; iconv fallbacks
+differ between systems. `--text` writes the same chart in UTF-8, with
+the real characters, to compare against the paper.
+
+| Item                                | What to look for                                                   | Result |
+|-------------------------------------|--------------------------------------------------------------------|--------|
+| Character chart (`dec-charmap.py`)  | GR, SS2 and SS3 glyphs match the characters in `--text`            |        |
+| Character chart, box sample         | Light box lines join across and down                               |        |
+
 `tests/dec-sixeltest.py` prints a sixel graphics page (RM chapter 5).
 Each test is numbered on the page:
 
