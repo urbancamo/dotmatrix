@@ -209,7 +209,8 @@ its CLI option, its table in Appendix C of the
 [LA75 Plus manual](reference/la75plus/manual/appendix-c-dec-ppl2-quick-reference.md)
 and its entry in the
 [PPL2 Programming Reference Manual](reference/la75plus/ppl2-manual/README.md).
-`tests/dec-testpage.sh` prints a page for checking a real printer, and
+`tests/dec-testpage.sh` prints a page for checking a real printer,
+`tests/dec-charmap.py` a chart of how Unicode characters convert, and
 `tests/dec-sixeltest.py` a sixel graphics page. `tests/dec-sixel-image.sh`
 prints a test card, or any image given as an argument, in sixels
 (`tools/pbm2sixel.py` converts a PBM bitmap); with `COLOUR=1` the image
