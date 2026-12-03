@@ -88,7 +88,7 @@ def decodes_to(byte, charset, cp):
 class Entry:
     """One Unicode character and what decppmd sends for it."""
 
-    def __init__(self, cp, out, charset):
+    def __init__(self, cp, out, charset, plain):
         self.cp = cp
         self.out = out                       # bytes for the printer
         self.set = None                      # "GR", "SS2" or "SS3"
@@ -100,6 +100,8 @@ class Entry:
         elif len(out) == 1 and out[0] >= 0xA0 and decodes_to(out, charset, cp):
             self.set, self.pos = "GR", out[0]
             self.route, self.cols = f"GR  {self.pos:02X}", 1
+        elif cp in plain and len(out) == 1:
+            self.route, self.cols = f"ASCII {out[0]:02X}", 1
         elif not out:
             self.route, self.cols = "dropped", 0
         elif out == b"?":
@@ -122,7 +124,7 @@ def run(args, data=b""):
     return p.stdout
 
 
-def probe(cp, charset):
+def probe(cp, charset, plain):
     """The bytes decppmd prints for code point cp. A code block keeps
     spaces of every kind; the markers cut the character out."""
     doc = f"```\n@@{chr(cp)}@@\n```\n".encode()
@@ -130,7 +132,7 @@ def probe(cp, charset):
     first, last = out.find(MARK), out.rfind(MARK)
     if first < 0 or last <= first:
         sys.exit(f"dec-charmap: unexpected output for U+{cp:04X}: {out!r}")
-    return Entry(cp, out[first + 2:last], charset)
+    return Entry(cp, out[first + 2:last], charset, plain)
 
 
 def renderer_table(name):
@@ -145,13 +147,16 @@ def renderer_table(name):
 
 def collect(charset):
     seen, blocks = set(), []
+    subs = set(renderer_table("PLAIN"))
     for title, cps in BLOCKS:
         cps = [c for c in cps if unicodedata.category(chr(c)) != "Cn"]
-        blocks.append((title, [probe(c, charset) for c in cps]))
+        blocks.append((title, [probe(c, charset, subs) for c in cps]))
         seen.update(cps)
-    rest = sorted(set(renderer_table("SPECIAL") + renderer_table("TECHNICAL")) - seen)
+    rest = sorted(set(renderer_table("SPECIAL") + renderer_table("TECHNICAL")) | subs)
+    rest = [c for c in rest if c not in seen]
     if rest:
-        blocks.append(("Others in the renderer's tables", [probe(c, charset) for c in rest]))
+        blocks.append(("Others in the renderer's tables",
+                       [probe(c, charset, subs) for c in rest]))
     return blocks
 
 
@@ -237,11 +242,11 @@ def entry_cell(e, width):
     head = f"U+{e.cp:04X}".ljust(9)
     pad = " " * max(6 - e.cols, 1)
     used = 9 + e.cols + len(pad) + 9
-    tail = f"{e.route:<9}{e.name}"[:9 + max(width - used - 2, 0)]
+    tail = f"{e.route:<8} {e.name}"[:9 + max(width - used - 2, 0)]
     tail = tail.ljust(width - 9 - e.cols - len(pad))
     # --text has the real character, then any fallback text printed for it.
     shown = printable(e.cp) + "  "
-    if e.route == "iconv":
+    if e.route == "iconv" or e.route.startswith("ASCII"):
         shown += e.out.decode("latin-1")
     return (head.encode() + e.out + (pad + tail).encode("ascii", "replace"),
             head + shown.ljust(9)[:9] + tail[:-3])
@@ -259,11 +264,11 @@ def entry_lines(entries):
 
 
 def summary(blocks):
-    names = ["GR", "SS2", "SS3", "iconv", "no glyph", "dropped"]
+    names = ["GR", "SS2", "SS3", "ASCII", "iconv", "no glyph", "dropped"]
     count = dict.fromkeys(names, 0)
     for _, entries in blocks:
         for e in entries:
-            count[e.set or e.route] += 1
+            count[e.set or ("ASCII" if e.route.startswith("ASCII") else e.route)] += 1
     total = sum(count.values())
     return (f"{total} characters: " +
             ", ".join(f"{count[n]} {n}" for n in names if count[n]))
@@ -292,7 +297,7 @@ def sections(blocks, charset):
     """(heading, lines) pairs in print order."""
     intro = [
         plain("Route: GR xx = in the --charset set; SS2 xx = DEC Special Graphics; SS3 xx = DEC Technical;"),
-        plain("iconv = printed as the fallback text shown; no glyph = prints as ?. xx is the code position."),
+        plain("ASCII xx = decppmd's own substitute; iconv = the system's fallback text; no glyph = prints as ?."),
         plain("Chart cells: position, DEC glyph, the Unicode character sent there (+n more map to it too);"),
         plain("a dash means decppmd sends nothing to that position."),
         plain(summary(blocks)),

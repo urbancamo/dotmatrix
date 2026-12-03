@@ -82,7 +82,10 @@ the set into the printer's upper half (G1, GR).  Characters the set
 lacks are printed from \fBDEC Special Graphics\fR (box drawing,
 \fB\(<= \(>= \(!= \(*p\fR, \fB\(Po\fR) or \fBDEC Technical\fR (Greek,
 maths, arrows) with a single shift, and each still counts as one
-column.  Anything else is transliterated by
+column.  Box drawing that the set has no form for (heavy, double,
+dashed) prints as the light line or join with the same arms; curly
+single quotes and primes print as \fB\(aq\fR, the low\-9 quote as a comma, and
+the box diagonals as \fB/ \e X\fR.  Anything else is transliterated by
 .BR iconv (3).
 .SH OPTIONS
 .TP

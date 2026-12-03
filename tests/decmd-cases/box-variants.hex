@@ -1,0 +1,10 @@
+# decppmd --no-init --no-ff < box-variants.md
+# Box drawing outside the light set maps to the light line or join with
+# the same arms (SS2); diagonals become ASCII.
+1b 4e 71 1b 4e 78 1b 4e 71 1b 4e 78 20     # dashed: ┄┆╌╎
+1b 4e 6c 1b 4e 6b 1b 4e 6d 1b 4e 6a 20     # light/heavy corners: ┍┒┖┙
+1b 4e 74 1b 4e 75 1b 4e 77 1b 4e 76 1b 4e 6e 20  # single/double joins: ╞╡╥╨╪
+1b 4e 74 1b 4e 6e 1b 4e 6e 20           # heavy/light joins: ┝╀╊
+1b 4e 71 1b 4e 78 1b 4e 71 1b 4e 78 20     # half lines: ╴╵╼╿
+2f 5c 58                                        # diagonals: / \ X
+0d 0a

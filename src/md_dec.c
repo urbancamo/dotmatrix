@@ -227,26 +227,14 @@ static int table_style(int page_width, int body, int table_width, int *cpi_out)
 /* ----- characters beyond the ISO 8859 set ----- */
 
 /* Unicode to DEC Special Graphics (RM Figure A-3), printed with SS2.
- * Heavy, double and rounded box drawing map to the light forms. */
+ * The box-drawing block has its own table, BOX. */
 static const struct { long cp; unsigned char b; } SPECIAL[] = {
     { 0x25C6, 0x60 }, { 0x2666, 0x60 },                   /* ◆ ♦ */
     { 0x2592, 0x61 },                                     /* ▒ */
     { 0x2409, 0x62 }, { 0x240C, 0x63 }, { 0x240D, 0x64 }, /* ␉ ␌ ␍ */
     { 0x240A, 0x65 }, { 0x00B0, 0x66 }, { 0x00B1, 0x67 }, /* ␊ ° ± */
     { 0x2424, 0x68 }, { 0x240B, 0x69 },                   /* ␤ ␋ */
-    { 0x2518, 0x6A }, { 0x251B, 0x6A }, { 0x255D, 0x6A }, { 0x256F, 0x6A }, /* ┘ */
-    { 0x2510, 0x6B }, { 0x2513, 0x6B }, { 0x2557, 0x6B }, { 0x256E, 0x6B }, /* ┐ */
-    { 0x250C, 0x6C }, { 0x250F, 0x6C }, { 0x2554, 0x6C }, { 0x256D, 0x6C }, /* ┌ */
-    { 0x2514, 0x6D }, { 0x2517, 0x6D }, { 0x255A, 0x6D }, { 0x2570, 0x6D }, /* └ */
-    { 0x253C, 0x6E }, { 0x254B, 0x6E }, { 0x256C, 0x6E },                   /* ┼ */
-    { 0x23BA, 0x6F }, { 0x23BB, 0x70 },                   /* ⎺ ⎻ scan 1, 3 */
-    { 0x2500, 0x71 }, { 0x2501, 0x71 }, { 0x2550, 0x71 }, /* ─ scan 5 */
     { 0x23BC, 0x72 }, { 0x23BD, 0x73 },                   /* ⎼ ⎽ scan 7, 9 */
-    { 0x251C, 0x74 }, { 0x2523, 0x74 }, { 0x2560, 0x74 }, /* ├ */
-    { 0x2524, 0x75 }, { 0x252B, 0x75 }, { 0x2563, 0x75 }, /* ┤ */
-    { 0x2534, 0x76 }, { 0x253B, 0x76 }, { 0x2569, 0x76 }, /* ┴ */
-    { 0x252C, 0x77 }, { 0x2533, 0x77 }, { 0x2566, 0x77 }, /* ┬ */
-    { 0x2502, 0x78 }, { 0x2503, 0x78 }, { 0x2551, 0x78 }, /* │ */
     { 0x2264, 0x79 }, { 0x2265, 0x7A }, { 0x03C0, 0x7B }, /* ≤ ≥ π */
     { 0x2260, 0x7C }, { 0x00A3, 0x7D }, { 0x00B7, 0x7E }, /* ≠ £ · */
 };
@@ -283,8 +271,44 @@ static const struct { long cp; unsigned char b; } TECHNICAL[] = {
     { 0x2192, 0x7D }, { 0x2193, 0x7E },                   /* → ↓ */
 };
 
+/* The box-drawing block, U+2500-257F, as DEC Special Graphics codes.
+ * The set has only light solid lines, so heavy, double, dashed and
+ * rounded forms, and mixtures of them, map to the light line or join
+ * with the same arms; half lines become whole ones. The diagonals have
+ * no counterpart ('.' here): see PLAIN. */
+#define BOX_FIRST 0x2500
+#define BOX_LAST  0x257F
+static const char BOX[] =
+    "qqxxqqxxqqxxllll"   /* U+2500 */
+    "kkkkmmmmjjjjtttt"   /* U+2510 */
+    "ttttuuuuuuuuwwww"   /* U+2520 */
+    "wwwwvvvvvvvvnnnn"   /* U+2530 */
+    "nnnnnnnnnnnnqqxx"   /* U+2540 */
+    "qxlllkkkmmmjjjtt"   /* U+2550 */
+    "tuuuwwwvvvnnnlkj"   /* U+2560 */
+    "m...qxqxqxqxqxqx";  /* U+2570 */
+
+/* Characters printed as an ASCII substitute, where iconv's choice is
+ * poor (macOS gives curly apostrophes as ` and an acute accent) or it
+ * has none (the diagonals). */
+static const struct { long cp; unsigned char b; } PLAIN[] = {
+    { 0x2018, '\'' }, { 0x2019, '\'' },                   /* ‘ ’ */
+    { 0x201A, ',' },  { 0x2032, '\'' },                   /* ‚ ′ */
+    { 0x2571, '/' },  { 0x2572, '\\' }, { 0x2573, 'X' },   /* ╱ ╲ ╳ */
+};
+
 static int encode_char(long cp, unsigned char *buf)
 {
+    for (size_t i = 0; i < sizeof PLAIN / sizeof PLAIN[0]; i++)
+        if (PLAIN[i].cp == cp) {
+            buf[0] = PLAIN[i].b;
+            return 1;
+        }
+    if (cp >= BOX_FIRST && cp <= BOX_LAST && BOX[cp - BOX_FIRST] != '.') {
+        buf[0] = 0x1B; buf[1] = 'N';                          /* SS2 */
+        buf[2] = (unsigned char)BOX[cp - BOX_FIRST];
+        return 3;
+    }
     for (size_t i = 0; i < sizeof SPECIAL / sizeof SPECIAL[0]; i++)
         if (SPECIAL[i].cp == cp) {
             buf[0] = 0x1B; buf[1] = 'N'; buf[2] = SPECIAL[i].b;   /* SS2 */
