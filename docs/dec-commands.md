@@ -175,6 +175,10 @@ GR in one go (`ESC - A ESC ~` for ISO-8859-1).
 - **Code:** 17.1 cpi and draft; tables step through the pitches to the
   first that fits. Every DECSHORP is followed by DECSLRM scaled to the
   new pitch.
+- **Substitutes:** `‘ ’ ′` print as `'`, `‚` as `,`, and the diagonals
+  `╱ ╲ ╳` as `/ \ X`. All other box drawing (U+2500-257F) prints as the
+  light line or join with the same arms, as DEC Special Graphics has no
+  heavy, double or dashed forms.
 - **Characters** `--charset` lacks: box drawing, `≤ ≥ ≠ π £ ·`, `◆ ▒`
   through SS2 (DEC Special Graphics, RM Figure A-3); Greek, maths and
   arrows through SS3 (DEC Technical, RM Figure A-4). Each counts as one

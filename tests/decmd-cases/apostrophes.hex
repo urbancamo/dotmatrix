@@ -1,0 +1,5 @@
+# decppmd --no-init --no-ff < apostrophes.md
+# Curly single quotes, low-9 quote and prime print as plain ASCII.
+27 69 74 27 73 27 20                            # "'it's' "
+2c 6c 6f 77 20 35 27                            # ",low 5'"
+0d 0a
