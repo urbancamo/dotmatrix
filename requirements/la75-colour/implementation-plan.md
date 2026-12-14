@@ -57,6 +57,9 @@ to the DEC PPL2 tools:
   | H4–H6 | black (unchanged) |
   | link text | blue |
 
+  Changed after testing on the printer: blue looks too much like black,
+  so link text is now cyan.
+
   Links inside table cells stay black, because table cells take no link styling now either.
 
 ### Images (`tools/pbm2sixel.py`, `tests/dec-sixel-image.sh`)

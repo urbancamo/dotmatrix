@@ -4,7 +4,7 @@
 Usage:
     python3 tests/dec-sixeltest.py > /dev/lp0
     python3 tests/dec-sixeltest.py | lp -d la75 -o raw
-    python3 tests/dec-sixeltest.py --color > /dev/lp0    # also try colours
+    python3 tests/dec-sixeltest.py --colour > /dev/lp0   # also try colours (or --color)
 
 Start with the printer in either mode: DECSTR (ESC [ ! p) switches it to
 DEC mode. Each test says what you should see. A ruler marks inches at
@@ -176,7 +176,7 @@ def page(color):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--color", action="store_true", help="add the DECGCI colour test")
+    ap.add_argument("--colour", "--color", dest="color", action="store_true", help="add the DECGCI colour test")
     args = ap.parse_args()
     sys.stdout.buffer.write(page(args.color))
 

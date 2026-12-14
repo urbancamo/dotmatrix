@@ -164,7 +164,7 @@ GR in one go (`ESC - A ESC ~` for ISO-8859-1).
 - **Headings:** H1 and H2 are the expanded pitch + bold (there is no
   double height); H3 is bold + underline. With `--colour`, H1 is red,
   H2 green and H3 magenta; H4-H6 stay black.
-- **Colour (`--colour`):** link text is blue (SGR 34). A link inside a
+- **Colour (`--colour`):** link text is cyan (SGR 36). A link inside a
   heading goes back to the heading's colour after it; links in table
   cells are not coloured. Without `--colour` no colour is ever sent.
 - **Spans:** emphasis = slant, `~~strike~~` = strike-through, link text
@@ -217,9 +217,9 @@ Check these items in particular:
 | Heading margin rounding (`decppmd`) | With `--left-margin 5`, H1 starts 0.1" left of body text           |        |
 | DEC Technical via SS3               | Arrows, `≤ ≥ ≠ √ ∑ π` and the Greek line are correct               |        |
 | ISO Latin-1 in GR                   | `é ñ ß ©` and the rest of the Latin-1 line are correct             |        |
-| Colour (`COLOR=1`)                  | SGR 31-36 print in colour with a colour ribbon                     |        |
-| Colour back to black (`COLOR=1`)    | After blue, both SGR 30 and SGR 39 print black                     |        |
-| `decppmd --colour` (`COLOR=1`)      | Green heading with a blue link, then green again; blue body link   |        |
+| Colour (`COLOR=1`)                  | SGR 31-36 print in colour with a colour ribbon                     | Works; blue looks almost black |
+| Colour back to black (`COLOR=1`)    | After cyan, both SGR 30 and SGR 39 print black                     |        |
+| `decppmd --colour` (`COLOR=1`)      | Green heading with a cyan link, then green again; cyan body link   | Works (with blue links, since changed to cyan) |
 
 `tests/dec-charmap.py` prints a character conversion chart: the DEC
 character sets by code position, then Unicode block by block with what
