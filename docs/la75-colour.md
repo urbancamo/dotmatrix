@@ -9,9 +9,9 @@ The command table is in [dec-commands.md](dec-commands.md) section 5.
 
 ## What it does
 
-- **`decppmd --colour`** (alias `--color`): links print in blue, H1 in
+- **`decppmd --colour`** (alias `--color`): links print in cyan, H1 in
   red, H2 in green and H3 in magenta, so H1 and H2 no longer look the
-  same. A link inside a heading prints blue, then the heading's colour
+  same. A link inside a heading prints cyan, then the heading's colour
   comes back. Without the flag the output is byte-identical to the
   output without colour support. `escpmd` and `ibmppmd` reject the flag.
 - **`decpp --colour NAME`** selects black, red, green, yellow, blue,
@@ -29,14 +29,13 @@ decpp --init --colour red --text "Red text" --colour black --cr --lf --ff > /dev
 COLOUR=1 sh tests/dec-sixel-image.sh photo.jpg > /dev/lp0
 ```
 
-## Text colour is not documented in DEC mode
+## Text colour in DEC mode
 
 The LA75 Plus and PPL2 manuals describe colour only for sixel images
-(`DECGCI`, PPL2 RM chapter 5), so the image path follows the manual.
-For text, the tools use the standard ANSI colour codes, SGR 30–36,
-which other DEC colour printers use. They have not yet been confirmed
-on the LA75 Plus. If the printer ignores them, only `dec_colour` in
-`src/dec_codes.c` needs to change; image colour does not depend on it.
+(`DECGCI`, PPL2 RM chapter 5). For text, the tools use the standard ANSI
+colour codes, SGR 30–36, which other DEC colour printers use. These have
+been confirmed on an LA75 Plus. Blue is hard to tell from black on
+paper, so `decppmd` uses cyan for links.
 
 The IBM Proprinter X24E mode documents a text-colour command, `ESC r n`
 (LA75 Plus manual, Appendix D), and `ibmpp` already supports it.
@@ -44,8 +43,8 @@ The IBM Proprinter X24E mode documents a text-colour command, `ESC r n`
 
 ## Choices that can be changed
 
-- **Heading colours:** H4–H6 stay black. Blue is kept for links, and
-  yellow and cyan are too pale for text on paper. The mapping is set in
+- **Heading colours:** H4–H6 stay black. Cyan is kept for links, as blue
+  looks too much like black on paper, and yellow is too pale for text. The mapping is set in
   `heading_colour` in `src/md_main.c`.
 - **Return to black:** after a coloured section the tools send SGR 30
   (black) rather than SGR 39 (default colour), in case the printer
@@ -55,8 +54,9 @@ The IBM Proprinter X24E mode documents a text-colour command, `ESC r n`
 
 ## Checking on the printer
 
-With the colour ribbon installed, print these and record the results
-in [dec-commands.md](dec-commands.md) section 10:
+The cartridge has to press in the microswitch on the bottom edge of the
+cartridge holder, or everything prints black. With the colour ribbon
+installed:
 
 1. `COLOR=1 sh tests/dec-testpage.sh > /dev/lp0`: the colour line,
    the two return-to-black lines (SGR 30 and SGR 39) and the

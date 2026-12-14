@@ -180,7 +180,7 @@ decpp --init --charset ISO-8859-1 --cpi 12 --crlf --ff < notes.txt > /dev/lp0
 # A Markdown document.
 decppmd README.md | lp -d la75
 
-# With the colour ribbon: blue links, coloured headings, a colour picture.
+# With the colour ribbon: cyan links, coloured headings, a colour picture.
 decppmd --colour README.md | lp -d la75
 COLOUR=1 sh tests/dec-sixel-image.sh photo.jpg > /dev/lp0
 ```
@@ -198,10 +198,10 @@ COLOUR=1 sh tests/dec-sixel-image.sh photo.jpg > /dev/lp0
 - Headings use double-width pitch (there is no double height), links are
   double-underlined (single inside bold text), and wide tables step through 12, 13.2, 15, 16.5,
   17.1 and 18 cpi.
-- With the colour ribbon, `decppmd --colour` prints links in blue and
+- With the colour ribbon, `decppmd --colour` prints links in cyan and
   H1/H2/H3 headings in red/green/magenta, and `decpp --colour NAME`
   selects a text colour. The manuals don't document text colour in DEC
-  mode; these use ANSI SGR 30-36, still to be confirmed on the printer.
+  mode; these use ANSI SGR 30-36, which work on the LA75 Plus.
   See [docs/la75-colour.md](docs/la75-colour.md).
 
 [docs/dec-commands.md](docs/dec-commands.md) lists every command with
@@ -216,6 +216,13 @@ prints a test card, or any image given as an argument, in sixels
 (`tools/pbm2sixel.py` converts a PBM bitmap); with `COLOUR=1` the image
 is printed in colour (DECGCI, 8-colour palette). Run
 `man decpp` / `man decppmd` for the option reference.
+
+## LA75 Plus colour ribbon
+
+If everything prints black with the colour ribbon fitted, check the
+microswitch on the bottom edge of the cartridge holder. The cartridge has
+to press it in for the printer to use colour. This applies in both IBM
+and DEC modes.
 
 ## License
 

@@ -6,6 +6,7 @@
 #     sh tests/dec-testpage.sh > /dev/lp0
 #     sh tests/dec-testpage.sh | lp -d la75
 #     COLOR=1 sh tests/dec-testpage.sh > /dev/lp0    # also try colours
+#     (COLOUR=1 works too)
 #
 # Start with the printer in IBM Proprinter X24E mode (the parallel port's
 # default): the first command, DECSTR, should switch it to DEC mode. If
@@ -132,19 +133,19 @@ say "12 cpi WITHOUT re-sending: DECSHORP reset the margins, so column 1."
 blank
 
 # --- colour (needs a colour ribbon; SGR 30-39) ---
-if [ "${COLOR:-0}" = 1 ]; then
+if [ "${COLOUR:-${COLOR:-0}}" = 1 ]; then
     "$P" --text "Colour: "
     for c in 31:red 32:green 33:yellow 34:blue 35:magenta 36:cyan; do
         n=${c%%:*}
         "$P" --raw "1b 5b $(printf '%s' "$n" | od -An -tx1 | tr -d ' \n') 6d" --text "${c#*:} "
     done
     "$P" --raw "1b 5b 33 39 6d" --cr --lf
-    "$P" --colour blue --text "Blue, " --colour black --text "then black (SGR 30)" --cr --lf
-    "$P" --colour blue --text "Blue, " --raw "1b 5b 33 39 6d" --text "then black (SGR 39)" --cr --lf
+    "$P" --colour cyan --text "Cyan, " --colour black --text "then black (SGR 30)" --cr --lf
+    "$P" --colour cyan --text "Cyan, " --raw "1b 5b 33 39 6d" --text "then black (SGR 39)" --cr --lf
     "$MD" --no-init --no-ff --colour <<'EOF'
-## decppmd --colour: green heading, [blue link](x), green again
+## decppmd --colour: green heading, [cyan link](x), green again
 
-Body text in black with a [blue link](x).
+Body text in black with a [cyan link](x).
 EOF
     blank
 fi

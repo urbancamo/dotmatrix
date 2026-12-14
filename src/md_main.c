@@ -454,8 +454,8 @@ static void pop_colour(state_t *s)
 }
 
 /* Heading colour with --colour: H1 red, H2 green, H3 magenta; -1 for
- * H4-H6, which stay black. Blue is kept for links; yellow and cyan are
- * too pale on paper for text. */
+ * H4-H6, which stay black. Cyan is kept for links, as blue looks too
+ * much like black on the LA75 Plus; yellow is too pale for text. */
 static int heading_colour(int level)
 {
     switch (level) {
@@ -1663,7 +1663,7 @@ static int cb_enter_span(MD_SPANTYPE type, void *detail, void *userdata)
             s->link_href_len = L;
             if (!s->table.in_table) {
                 push_link(s);
-                push_colour(s, MD_COLOUR_BLUE);
+                push_colour(s, MD_COLOUR_CYAN);
             }
             break;
         }
@@ -1840,7 +1840,7 @@ static void usage(FILE *fp)
         P->default_charset);
     if (P->colour)
         fprintf(fp,
-"      --colour          colour ribbon: links in blue, H1 red, H2 green,\n"
+"      --colour          colour ribbon: links in cyan, H1 red, H2 green,\n"
 "                        H3 magenta (alias --color)\n");
     fprintf(fp,
 "  -h, --help            this help\n"

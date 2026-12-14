@@ -6,6 +6,7 @@
 #     sh tests/ibm-testpage.sh > /dev/lp0
 #     sh tests/ibm-testpage.sh | lp -d la75
 #     COLOR=1 sh tests/ibm-testpage.sh > /dev/lp0    # also test colours
+#     (COLOUR=1 works too)
 #
 # Each line says what you should see. Record the results in the
 # "To confirm on the LA75 Plus" table in docs/ibm-commands.md.
@@ -79,7 +80,7 @@ blank
 blank
 
 # --- colour (needs a colour ribbon) ---
-if [ "${COLOR:-0}" = 1 ]; then
+if [ "${COLOUR:-${COLOR:-0}}" = 1 ]; then
     for c in magenta cyan blue yellow red green; do
         "$P" --color "$c"; "$P" --text "$c "
     done

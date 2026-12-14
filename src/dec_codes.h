@@ -100,7 +100,7 @@ void dec_script(FILE *out, int s);
  * manual nor the PPL2 RM documents a text-colour command in DEC mode;
  * this is ANSI SGR 30 + c, as used by other DEC colour printers. Black
  * is SGR 30, not 39 (default colour), in case only 30-37 are known.
- * Unconfirmed on hardware: see requirements/la75-colour/. */
+ * Confirmed on an LA75 Plus: see docs/la75-colour.md. */
 typedef enum {
     DEC_COLOUR_BLACK   = 0,                       /* SGR 30 */
     DEC_COLOUR_RED     = 1,                       /* SGR 31 */
